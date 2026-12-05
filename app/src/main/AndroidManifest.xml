@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.Quadro">
+
+        <activity
+            android:name=".ui.QuadroActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".work.AlarmReceiver" android:exported="false" />
+        <receiver android:name=".work.PinResultReceiver" android:exported="false" />
+        <receiver android:name=".work.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.CountdownPReceiver"
+            android:exported="true"
+            android:label="@string/quadro_countdown_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_countdown_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CountdownMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_countdown_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_countdown_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CountdownGReceiver"
+            android:exported="true"
+            android:label="@string/quadro_countdown_g_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_countdown_g_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.NotePReceiver"
+            android:exported="true"
+            android:label="@string/quadro_note_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_note_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.NoteMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_note_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_note_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.NoteGReceiver"
+            android:exported="true"
+            android:label="@string/quadro_note_g_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_note_g_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ChecklistMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_checklist_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_checklist_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ChecklistGReceiver"
+            android:exported="true"
+            android:label="@string/quadro_checklist_g_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_checklist_g_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PomodoroPReceiver"
+            android:exported="true"
+            android:label="@string/quadro_pomodoro_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_pomodoro_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PomodoroMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_pomodoro_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_pomodoro_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuoteMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_quote_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_quote_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CalendarMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_calendar_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_calendar_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CalendarGReceiver"
+            android:exported="true"
+            android:label="@string/quadro_calendar_g_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_calendar_g_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.GoalsMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_goals_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_goals_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.GoalsGReceiver"
+            android:exported="true"
+            android:label="@string/quadro_goals_g_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_goals_g_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WeatherPReceiver"
+            android:exported="true"
+            android:label="@string/quadro_weather_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_weather_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WeatherMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_weather_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_weather_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WaterPReceiver"
+            android:exported="true"
+            android:label="@string/quadro_water_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_water_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MoodPReceiver"
+            android:exported="true"
+            android:label="@string/quadro_mood_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_mood_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MoodMReceiver"
+            android:exported="true"
+            android:label="@string/quadro_mood_m_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_mood_m_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PhotoPReceiver"
+            android:exported="true"
+            android:label="@string/quadro_photo_p_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_photo_p_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PhotoGReceiver"
+            android:exported="true"
+            android:label="@string/quadro_photo_g_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quadro_photo_g_info" />
+        </receiver>
+    </application>
+</manifest>
