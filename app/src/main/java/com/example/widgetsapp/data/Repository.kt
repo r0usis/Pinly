@@ -128,7 +128,12 @@ class Repository private constructor(private val context: Context) {
     }
 
     private fun inactiveCopy(cfg: WidgetConfig, newId: Int): WidgetConfig {
-        val content = (cfg.content as? com.example.widgetsapp.model.PomodoroContent)?.copy(running = false) ?: cfg.content
+        val now = System.currentTimeMillis()
+        val content = when (val c = cfg.content) {
+            is com.example.widgetsapp.model.PomodoroContent -> c.copy(running = false)
+            is com.example.widgetsapp.model.PetContent -> com.example.widgetsapp.widget.PetLogic.pause(c, now)   // fora da tela o tempo para
+            else -> c
+        }
         return cfg.copy(id = newId, content = content)
     }
 
@@ -153,7 +158,9 @@ class Repository private constructor(private val context: Context) {
             val fresh = System.currentTimeMillis() - (prefs[pendingAtKey] ?: 0L) < 2 * 60_000L
             val p = if (fresh) prefs[pendingKey]?.let(::decode) else null
             if (p != null && (type == null || p.type == type) && (size == null || p.size == size)) {
-                val cfg = p.copy(id = newId)
+                // bichinho voltando pra tela: o tempo que ficou em Desativados não conta
+                val content = (p.content as? com.example.widgetsapp.model.PetContent)?.let { com.example.widgetsapp.widget.PetLogic.resume(it, System.currentTimeMillis()) } ?: p.content
+                val cfg = p.copy(id = newId, content = content)
                 prefs[key(newId)] = QuadroJson.encodeToString(cfg)
                 if (p.id != newId && p.id !in installed) prefs.remove(key(p.id))
                 prefs.remove(pendingKey); prefs.remove(pendingAtKey)

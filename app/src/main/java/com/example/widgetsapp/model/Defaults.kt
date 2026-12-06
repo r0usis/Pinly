@@ -26,6 +26,7 @@ object Defaults {
         WidgetType.WATER -> WaterContent()
         WidgetType.MOOD -> MoodContent()
         WidgetType.PHOTO -> PhotoContent()
+        WidgetType.PET -> PetContent()   // sem bichinho: o app abre a tela Adotar
     }
 
     /** Cor de fundo inicial de cada widget, como no redesign. */
@@ -35,6 +36,7 @@ object Defaults {
         WidgetType.WATER -> Tk.WATER_BG
         WidgetType.CALENDAR -> if (size == WSize.P) Tk.ACCENT else Tk.SURFACE
         WidgetType.PHOTO -> Tk.SOFT
+        WidgetType.PET -> Tk.SOFT
         else -> Tk.SURFACE
     }
 

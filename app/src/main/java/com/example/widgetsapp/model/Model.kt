@@ -33,6 +33,7 @@ enum class WidgetType(
     WATER("Contador de água", "Água", WidgetGroup.ROTINA, listOf(WSize.P)),
     MOOD("Humor do dia", "Humor", WidgetGroup.ROTINA, listOf(WSize.P, WSize.M)),
     PHOTO("Foto / álbum", "Foto", WidgetGroup.FOTO, listOf(WSize.P, WSize.G)),
+    PET("Bichinho virtual", "Bichinho", WidgetGroup.ROTINA, listOf(WSize.P, WSize.M)),
 }
 
 enum class FontChoice(val label: String) {
@@ -214,6 +215,37 @@ fun mlLabel(ml: Int): String = mlParts(ml).let { (n, u) -> "$n $u" }
 @SerialName("mood")
 data class MoodContent(val log: List<MoodEntry> = emptyList()) : Content
 
+enum class PetKind(val label: String, val defaultName: String) {
+    FISH("Peixe", "Tico"), CAT("Gato", "Mingau"), DOG("Cachorro", "Paçoca")
+}
+
+@Serializable
+@SerialName("pet")
+data class PetContent(
+    /** Espécie. Salvo como "species": "kind" já é o campo que diz o tipo de conteúdo no JSON. */
+    @SerialName("species") val kind: PetKind = PetKind.CAT,
+    val name: String = "",
+    val adoptedAt: Long = 0L,
+    /** Medidores de 0f a 8f (8 "copinhos", igual ao widget de Água). */
+    val hunger: Float = 6f,      // Barriga (8 = cheia)
+    val joy: Float = 6f,         // Alegria
+    val clean: Float = 8f,       // Limpeza
+    /** Instante dos valores acima; o decaimento é calculado a partir daqui (PetLogic.evolve). */
+    val updatedAt: Long = 0L,
+    val lastFedAt: Long = 0L,
+    /** Quando a barriga chegou a 0 (null se não está zerada). */
+    val emptySince: Long? = null,
+    /** Preenchido quando desaparece. A partir daí o conteúdo é só leitura. */
+    val goneAt: Long? = null,
+    /** Fora da tela inicial (em Desativados) o tempo para: instante da pausa. */
+    val pausedAt: Long? = null,
+    /** Limite do carinho (+3 de alegria por hora): início da janela e quanto já ganhou nela. */
+    val petWindowStart: Long = 0L,
+    val petGain: Float = 0f,
+) : Content {
+    val adopted: Boolean get() = adoptedAt > 0L
+}
+
 @Serializable
 @SerialName("photo")
 data class PhotoContent(
@@ -262,4 +294,6 @@ data class AppSettings(
     val onboarded: Boolean = false,
     /** Mostrar os eventos da agenda do celular no calendário do app. */
     val phoneCalendar: Boolean = false,
+    /** Notificações do bichinho virtual (fome, fraqueza, desaparecimento). */
+    val petReminders: Boolean = true,
 )

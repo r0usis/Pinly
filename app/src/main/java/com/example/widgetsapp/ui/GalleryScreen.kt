@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -120,6 +121,7 @@ fun WidgetType.icon(): ImageVector = when (this) {
     WidgetType.WATER -> Icons.Outlined.WaterDrop
     WidgetType.MOOD -> Icons.Outlined.SentimentSatisfied
     WidgetType.PHOTO -> Icons.Outlined.Image
+    WidgetType.PET -> Icons.Outlined.Pets
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

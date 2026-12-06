@@ -286,6 +286,7 @@ private fun WidgetType.explain(): String = when (this) {
     WidgetType.WATER -> "Toque em +250 ou +500 ml ao longo do dia. Tudo vira histórico."
     WidgetType.MOOD -> "Toque no rostinho que combina com o seu dia. Vira um mapa do seu mês."
     WidgetType.PHOTO -> "Suas fotos na tela inicial. Com várias, elas vão se revezando."
+    WidgetType.PET -> "Um peixe, gato ou cachorro que mora no widget e se mexe sozinho. Comida, brincadeira e carinho são aqui no app."
 }
 
 @Composable

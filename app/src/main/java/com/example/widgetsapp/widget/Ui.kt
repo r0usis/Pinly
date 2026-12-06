@@ -141,6 +141,7 @@ fun WidgetRoot(cfg0: WidgetConfig, env: RenderEnv) {
             is WaterContent -> WaterUi(cfg, c, env, pal)
             is MoodContent -> MoodUi(cfg, c, env, pal)
             is PhotoContent -> PhotoUi(cfg, c, pal)
+            is com.example.widgetsapp.model.PetContent -> Unit   // etapa 4: PetUi
         }
     }
 }
