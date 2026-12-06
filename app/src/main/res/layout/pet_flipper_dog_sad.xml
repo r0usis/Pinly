@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por tools/gen_pet_frames.py. Não edite à mão. -->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pet_flipper"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:flipInterval="750"
+    android:inAnimation="@anim/pet_fade_in"
+    android:outAnimation="@anim/pet_fade_out">
+    <ImageView
+        android:id="@+id/pet_f0"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/pet_dog_sad_0" />
+    <ImageView
+        android:id="@+id/pet_f1"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/pet_dog_sad_1" />
+    <ImageView
+        android:id="@+id/pet_f2"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/pet_dog_sad_2" />
+    <ImageView
+        android:id="@+id/pet_f3"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/pet_dog_sad_3" />
+    <ImageView
+        android:id="@+id/pet_f4"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/pet_dog_sad_4" />
+    <ImageView
+        android:id="@+id/pet_f5"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:src="@drawable/pet_dog_sad_5" />
+</ViewFlipper>
