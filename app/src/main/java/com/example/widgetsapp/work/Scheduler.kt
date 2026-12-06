@@ -12,10 +12,12 @@ import com.example.widgetsapp.data.PhotoStore
 import com.example.widgetsapp.data.Repository
 import com.example.widgetsapp.model.AppSettings
 import com.example.widgetsapp.model.CountdownContent
+import com.example.widgetsapp.model.PetContent
 import com.example.widgetsapp.model.PhotoContent
 import com.example.widgetsapp.model.PomodoroContent
 import com.example.widgetsapp.model.WidgetConfig
 import com.example.widgetsapp.widget.Logic
+import com.example.widgetsapp.widget.PetLogic
 import com.example.widgetsapp.widget.Widgets
 import java.time.LocalDate
 import java.time.LocalTime
@@ -49,12 +51,14 @@ object Scheduler {
     fun onWidgetDeactivated(context: Context, cfg: WidgetConfig) {
         Alarms.cancel(context, Alarms.COUNTDOWN_ZERO, cfg.id)
         Alarms.cancel(context, Alarms.POMODORO_END, cfg.id)
+        Alarms.PET_ALL.forEach { Alarms.cancel(context, it, cfg.id) }
     }
 
     /** Widget excluído de vez (pela galeria): apaga também as fotos. */
     fun onWidgetRemoved(context: Context, cfg: WidgetConfig) {
         Alarms.cancel(context, Alarms.COUNTDOWN_ZERO, cfg.id)
         Alarms.cancel(context, Alarms.POMODORO_END, cfg.id)
+        Alarms.PET_ALL.forEach { Alarms.cancel(context, it, cfg.id) }
         (cfg.content as? PhotoContent)?.photos?.forEach { PhotoStore.delete(it) }
     }
 
@@ -92,6 +96,7 @@ object Scheduler {
                     if (c.endAtMillis > now) Alarms.schedule(context, Alarms.POMODORO_END, cfg.id, c.endAtMillis, exact = true)
                     else Logic.pomodoroPhaseEnd(context, cfg.id)
                 }
+                is PetContent -> schedulePet(context, cfg.id, PetLogic.evolve(c, now), now)
                 else -> {}
             }
         }
@@ -103,10 +108,61 @@ object Scheduler {
         Alarms.schedule(context, Alarms.DAY_TICK, 0, nextMidnight())
     }
 
+    /**
+     * Alarmes do bichinho: fome, barriga vazia (fraquinho), últimas horas e desaparecimento. Só os que ainda vão
+     * acontecer: assim um aviso nunca se repete. Eles também redesenham o widget, mesmo com os lembretes desligados.
+     */
+    private fun schedulePet(context: Context, id: Int, c: PetContent, now: Long) {
+        val ev = PetLogic.events(c)
+        listOf(
+            Alarms.PET_HUNGRY to ev.hungryAt, Alarms.PET_WEAK to ev.emptyAt,
+            Alarms.PET_LAST_HOURS to ev.lastHoursAt, Alarms.PET_GONE to ev.goneAt,
+        ).forEach { (action, at) ->
+            if (at != null && at > now) Alarms.schedule(context, action, id, at) else Alarms.cancel(context, action, id)
+        }
+    }
+
+    /** Disparo de um alarme do bichinho: atualiza o estado, redesenha e avisa (se ainda vale e se está ligado). */
+    suspend fun onPetAlarm(context: Context, action: String, id: Int) {
+        val repo = Repository.get(context)
+        val cfg = repo.get(id) ?: return
+        val c0 = cfg.content as? PetContent ?: return
+        if (cfg.deleted || id !in Widgets.installedIds(context)) return
+        val now = System.currentTimeMillis()
+        val c = PetLogic.evolve(c0, now)
+        val saved = if (c != c0) repo.update(id) { it.copy(content = c) } ?: cfg else cfg
+        Widgets.refresh(context, saved)
+        if (!repo.settingsNow().petReminders) return
+        val name = c.name.ifEmpty { c.kind.defaultName }
+        val alive = c.goneAt == null
+        val msg = when (action) {
+            Alarms.PET_HUNGRY -> if (alive && c.hunger <= 2f && c.emptySince == null) PetLogic.notifHungry(name) to "Toque pra alimentar."
+            else null
+            Alarms.PET_WEAK -> if (alive && c.emptySince != null) PetLogic.notifWeak(name) to "Toque pra alimentar."
+            else null
+            Alarms.PET_LAST_HOURS -> if (alive && c.emptySince != null) PetLogic.notifLastHours(name) to "Sem comida, ele desaparece em ${PetLogic.hoursLeft(c, now)}h."
+            else null
+            Alarms.PET_GONE -> if (!alive) PetLogic.notifGone(name) to "Toque pra adotar outro bichinho."
+            else null
+            else -> null
+        } ?: return
+        Notifier.show(
+            context, 5_000_000 + id, Notifier.CH_PET, msg.first, msg.second,
+            target = com.example.widgetsapp.ui.QuadroActivity.editIntent(context, id),
+        )
+    }
+
     /** Passo periódico: troca de foto no intervalo configurado e redesenho geral. */
     suspend fun tick(context: Context) {
         val repo = Repository.get(context)
         val now = System.currentTimeMillis()
+        // bichinho: grava o estado evoluído (o widget já calcula na hora, mas a galeria e os alarmes leem o salvo)
+        val installed = Widgets.installedIds(context)
+        repo.all().filter { it.id in installed && !it.deleted }.forEach { cfg ->
+            val c = cfg.content as? PetContent ?: return@forEach
+            val e = PetLogic.evolve(c, now)
+            if (e != c) repo.update(cfg.id) { w -> (w.content as? PetContent)?.let { w.copy(content = PetLogic.evolve(it, now)) } ?: w }
+        }
         repo.all().forEach { cfg ->
             val c = cfg.content as? PhotoContent ?: return@forEach
             if (c.photos.size > 1 && now - c.lastChangeMillis >= c.intervalMin * 60_000L) {

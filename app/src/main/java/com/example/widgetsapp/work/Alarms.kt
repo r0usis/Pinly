@@ -15,6 +15,11 @@ object Alarms {
     const val MOOD_ASK = "com.example.widgetsapp.MOOD_ASK"
     const val WATER_ADD = "com.example.widgetsapp.WATER_ADD"
     const val MOOD_SET = "com.example.widgetsapp.MOOD_SET"
+    const val PET_HUNGRY = "com.example.widgetsapp.PET_HUNGRY"
+    const val PET_WEAK = "com.example.widgetsapp.PET_WEAK"
+    const val PET_LAST_HOURS = "com.example.widgetsapp.PET_LAST_HOURS"
+    const val PET_GONE = "com.example.widgetsapp.PET_GONE"
+    val PET_ALL = listOf(PET_HUNGRY, PET_WEAK, PET_LAST_HOURS, PET_GONE)
     const val EXTRA_ID = "id"
     const val EXTRA_VALUE = "value"
 

@@ -89,6 +89,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     Logic.forAll(context) { w -> (w.content as? WaterContent)?.let { Logic.addWater(context, w.id, it.quick.firstOrNull() ?: 250) } }
                     context.getSystemService(NotificationManager::class.java).cancel(3000)
                 }
+                Alarms.PET_HUNGRY, Alarms.PET_WEAK, Alarms.PET_LAST_HOURS, Alarms.PET_GONE -> Scheduler.onPetAlarm(context, action, id)
                 Alarms.MOOD_SET -> {
                     Logic.forAll(context) { if (it.content is MoodContent) Logic.recordMood(context, it.id, value) }
                     context.getSystemService(NotificationManager::class.java).cancel(4000)

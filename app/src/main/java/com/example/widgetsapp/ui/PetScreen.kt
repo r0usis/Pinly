@@ -291,6 +291,12 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startA
     var reactKey by remember { mutableIntStateOf(0) }
     var snack by remember { mutableStateOf<String?>(null) }
     var snackKey by remember { mutableIntStateOf(0) }
+    val notifPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+    fun askNotif() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
     val pet0 = cfg.content as? PetContent ?: PetContent()
     val pet = PetLogic.evolve(pet0, now)
 
@@ -302,6 +308,9 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startA
         }
         while (true) { delay(30_000); now = System.currentTimeMillis() }
     }
+    // os avisos de fome vêm ligados: pede a permissão quando a pessoa já está cuidando de um bichinho
+    val caring = widgetId != null && pet.adopted && pet.goneAt == null && !adopting
+    LaunchedEffect(caring) { if (caring && settings.petReminders) askNotif() }
     LaunchedEffect(snackKey) { if (snack != null) { delay(2800); snack = null } }
 
     fun say(text: String) { snack = text; snackKey++ }
@@ -360,7 +369,7 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startA
             )
             pet.goneAt != null -> PetGoneScreen(
                 pet, settings.petReminders,
-                onReminders = { on -> scope.launch { repo.saveSettings(repo.settingsNow().copy(petReminders = on)); Scheduler.resync(ctx) } },
+                onReminders = { on -> if (on) askNotif(); scope.launch { repo.saveSettings(repo.settingsNow().copy(petReminders = on)); Scheduler.resync(ctx) } },
                 onBack = onBack, onAdoptAnother = { adopting = true },
             )
             else -> PetScreen(
