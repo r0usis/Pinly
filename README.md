@@ -54,14 +54,3 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Privacidade
 
 O app guarda tudo no próprio aparelho. O widget de clima envia apenas o nome da cidade ou a localização aproximada (se você escolher "Usar minha localização") à API gratuita [Open-Meteo](https://open-meteo.com). Não há conta nem anúncios.
-
-
-## Publicar uma versão
-
-Para gerar o APK assinado de release, crie uma chave uma única vez e guarde-a fora do repositório:
-
-```bash
-keytool -genkeypair -keystore ~/.pinly/pinly-release.keystore -alias pinly -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Depois crie `~/.pinly/keystore.properties` com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`, e rode `./gradlew assembleRelease`. O APK sai em `app/build/outputs/apk/release/`.
