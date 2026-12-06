@@ -40,6 +40,9 @@ object Tk {
     const val DOT_NOTA = 0xFF4A86D9L
     const val DOT_ROTINA = 0xFF2E8B6EL
     const val DOT_FERIADO = 0xFFC26A00L
+    const val MOOD_BAD = 0xFFE5736FL
+    const val MOOD_OK = 0xFFF0B34AL
+    const val MOOD_GOOD = 0xFF4CAF8AL
     const val DOT_ANIVERSARIO = 0xFF8E44ADL
     const val HOLIDAY_TEXT = 0xFFA34A00L
     const val WEATHER_TOP = 0xFF3E7BD0L

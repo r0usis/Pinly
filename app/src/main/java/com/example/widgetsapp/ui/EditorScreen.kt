@@ -1,6 +1,9 @@
 package com.example.widgetsapp.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +56,7 @@ fun EditorScreen(
     initial: WidgetConfig,
     existing: Boolean,
     settings: AppSettings,
+    inactive: Boolean = false,
     onBack: () -> Unit,
     onDone: () -> Unit,
 ) {
@@ -61,6 +65,43 @@ fun EditorScreen(
     val c = MaterialTheme.colorScheme
     var cfg by remember { mutableStateOf(initial) }
     var tab by remember { mutableIntStateOf(0) }
+
+    /** Widget inativo (só na galeria): "salvar" guarda as mudanças sem mexer na tela inicial. */
+    fun saveInactive() = scope.launch {
+        Repository.get(ctx).save(cfg)
+        Toast.makeText(ctx, "Salvo na galeria", Toast.LENGTH_SHORT).show()
+        onDone()
+    }
+
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    /** Excluir: inativo some na hora; na tela inicial vira "Widget excluído" até a pessoa remover. */
+    fun delete() = scope.launch {
+        val repo = Repository.get(ctx)
+        if (inactive) {
+            Scheduler.onWidgetRemoved(ctx, cfg)
+            repo.delete(cfg.id)
+            Toast.makeText(ctx, "Widget excluído", Toast.LENGTH_SHORT).show()
+        } else {
+            val gone = initial.copy(deleted = true)
+            repo.save(gone)
+            Scheduler.onWidgetDeactivated(ctx, gone)
+            Widgets.refresh(ctx, gone)
+            Toast.makeText(ctx, "Excluído. Agora tire da tela inicial: segure o widget e arraste para Remover.", Toast.LENGTH_LONG).show()
+        }
+        onDone()
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Excluir widget?") },
+            text = { Text(if (inactive) "Ele será apagado de vez, com tudo o que estiver nele."
+                else "Ele será apagado de vez, com tudo o que estiver nele. Depois, é só tirá-lo da tela inicial.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; delete() }) { Text("Excluir", color = c.error) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
+        )
+    }
 
     fun commit() = scope.launch {
         if (existing) {
@@ -90,9 +131,9 @@ fun EditorScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
             }
             Text(cfg.type.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 4.dp))
-            if (existing) {
+            if (existing || inactive) {
                 Text("salvar", color = c.secondary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { commit() }.padding(horizontal = 12.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { if (inactive) saveInactive() else commit() }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
 
@@ -118,6 +159,12 @@ fun EditorScreen(
         ) {
             if (tab == 0) ContentPanel(cfg, settings) { cfg = it }
             else StylePanel(cfg.style, settings) { cfg = cfg.copy(style = it) }
+            if (existing || inactive) {
+                Spacer(Modifier.height(8.dp))
+                Text("Excluir widget", color = c.error, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(12.dp))
+                        .clickable { confirmDelete = true }.padding(horizontal = 16.dp, vertical = 10.dp))
+            }
         }
 
         QButton(

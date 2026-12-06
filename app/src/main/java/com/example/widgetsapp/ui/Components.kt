@@ -128,7 +128,7 @@ fun QSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, mod
         }
         Switch(
             checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = c.secondary, checkedThumbColor = Color.White,
+            colors = SwitchDefaults.colors(checkedTrackColor = c.primary, checkedThumbColor = Color.White,
                 uncheckedTrackColor = c.surfaceVariant, uncheckedBorderColor = c.outline),
         )
     }

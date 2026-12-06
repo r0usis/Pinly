@@ -16,16 +16,24 @@ abstract class QuadroReceiver(private val type: WidgetType, private val size: WS
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
-        val pending = goAsync()
+        val pending: PendingResult? = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = Repository.get(context)
                 appWidgetIds.forEach { id ->
-                    repo.get(id)?.let { com.example.widgetsapp.work.Scheduler.onWidgetRemoved(context, it) }
-                    repo.delete(id)
+                    // sair da tela inicial não apaga nada: o widget fica na galeria como "inativo"
+                    val cfg = repo.get(id)
+                    if (cfg?.deleted == true) {
+                        // já tinha sido excluído no app: agora apaga de vez
+                        com.example.widgetsapp.work.Scheduler.onWidgetRemoved(context, cfg)
+                        repo.delete(id)
+                    } else {
+                        cfg?.let { com.example.widgetsapp.work.Scheduler.onWidgetDeactivated(context, it) }
+                        repo.deactivate(id)
+                    }
                 }
             } finally {
-                pending.finish()
+                pending?.finish()   // goAsync() pode vir nulo (ex.: durante atualização do app)
             }
         }
     }

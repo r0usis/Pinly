@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.r0usis.pinly"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // Assinatura de release: lê ~/.pinly/keystore.properties (fora do repositório, nunca vai para o GitHub)

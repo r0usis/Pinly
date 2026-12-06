@@ -94,7 +94,7 @@ class CalendarData(
             val repo = Repository.get(context)
             val settings = repo.settingsNow()
             val installed = Widgets.installedIds(context)
-            val configs = repo.all().filter { it.id in installed }
+            val configs = repo.all().filter { it.id in installed && !it.deleted }
             val out = mutableListOf<CalEvent>()
 
             // Contagens regressivas (+ desafio)
@@ -122,7 +122,7 @@ class CalendarData(
                 when (val c = cfg.content) {
                     is WaterContent -> {
                         val count = if (c.date == today().toString() || c.date == today.toString()) c.count else 0
-                        out += CalEvent(today, "Beber ${c.goal} copos de água", EventKind.ROTINA, detail = "$count/${c.goal}")
+                        out += CalEvent(today, "Beber ${com.example.widgetsapp.model.mlLabel(c.goal)} de água", EventKind.ROTINA, detail = "${com.example.widgetsapp.model.mlLabel(count)} de ${com.example.widgetsapp.model.mlLabel(c.goal)}")
                     }
                     is GoalsContent -> c.goals.forEach { g ->
                         val n = if (c.date == today.toString()) g.count else 0
@@ -142,9 +142,9 @@ class CalendarData(
             }
 
             // Calendário do aparelho (opcional)
-            if (configs.any { (it.content as? CalendarContent)?.showEvents == true }) {
+            if (settings.phoneCalendar || configs.any { (it.content as? CalendarContent)?.showEvents == true }) {
                 CalendarEvents.eventsBetween(context, today.minusDays(60), today.plusDays(400)).forEach { (d, t) ->
-                    out += CalEvent(d, t, EventKind.NOTA, detail = "calendário do aparelho")
+                    out += CalEvent(d, t, EventKind.NOTA, detail = "agenda do celular")
                 }
             }
             CalendarData(out.groupBy { it.date }, challenge, today, now)

@@ -33,7 +33,10 @@ class Repository private constructor(private val context: Context) {
     private fun key(id: Int) = stringPreferencesKey("w_$id")
 
     private fun decode(raw: String): WidgetConfig? =
-        runCatching { QuadroJson.decodeFromString<WidgetConfig>(raw) }.getOrNull()
+        runCatching { QuadroJson.decodeFromString<WidgetConfig>(raw) }.getOrNull()?.let { cfg ->
+            // água antiga (copos) → ml
+            (cfg.content as? com.example.widgetsapp.model.WaterContent)?.let { cfg.copy(content = it.normalized()) } ?: cfg
+        }
 
     val widgets: Flow<List<WidgetConfig>> = store.data.map { prefs ->
         prefs.asMap().entries
@@ -117,10 +120,73 @@ class Repository private constructor(private val context: Context) {
         return QuadroJson.encodeToString(backup)
     }
 
+    /** Id para um widget "inativo" (fora da tela inicial): sempre negativo, para nunca colidir com um appWidgetId. */
+    private fun freshInactiveId(prefs: Preferences): Int {
+        var n: Int
+        do { n = -(1 + kotlin.random.Random.nextInt(1_000_000_000)) } while (prefs.contains(key(n)))
+        return n
+    }
+
+    private fun inactiveCopy(cfg: WidgetConfig, newId: Int): WidgetConfig {
+        val content = (cfg.content as? com.example.widgetsapp.model.PomodoroContent)?.copy(running = false) ?: cfg.content
+        return cfg.copy(id = newId, content = content)
+    }
+
+    /** O widget saiu da tela inicial: guarda a configuração como inativa, para poder ser ativado de novo. */
+    suspend fun deactivate(id: Int) {
+        store.edit { prefs ->
+            val cfg = prefs[key(id)]?.let(::decode) ?: return@edit
+            val newId = freshInactiveId(prefs)
+            prefs[key(newId)] = QuadroJson.encodeToString(inactiveCopy(cfg, newId))
+            prefs.remove(key(id))
+        }
+    }
+
+    /**
+     * Liga o rascunho (widget inativo sendo ativado, ou widget novo do editor) ao [newId] que o launcher criou.
+     * O registro inativo antigo é apagado: o widget passa a viver sob o id real.
+     */
+    suspend fun adoptPending(newId: Int, type: com.example.widgetsapp.model.WidgetType? = null, size: com.example.widgetsapp.model.WSize? = null): WidgetConfig? {
+        val installed = com.example.widgetsapp.widget.Widgets.installedIds(context)
+        var result: WidgetConfig? = null
+        store.edit { prefs ->
+            val fresh = System.currentTimeMillis() - (prefs[pendingAtKey] ?: 0L) < 2 * 60_000L
+            val p = if (fresh) prefs[pendingKey]?.let(::decode) else null
+            if (p != null && (type == null || p.type == type) && (size == null || p.size == size)) {
+                val cfg = p.copy(id = newId)
+                prefs[key(newId)] = QuadroJson.encodeToString(cfg)
+                if (p.id != newId && p.id !in installed) prefs.remove(key(p.id))
+                prefs.remove(pendingKey); prefs.remove(pendingAtKey)
+                result = cfg
+            } else if (!fresh) {
+                prefs.remove(pendingKey); prefs.remove(pendingAtKey)
+            }
+        }
+        return result
+    }
+
+    /**
+     * Importa um backup. Widgets que já estão na tela inicial (mesmo id) são restaurados direto; os demais viram
+     * widgets inativos na galeria, para a pessoa ativar quando quiser. Fotos que não existem mais são descartadas.
+     */
     suspend fun importJson(json: String): Int {
         val backup = QuadroJson.decodeFromString<Backup>(json)
-        saveSettings(backup.settings)
-        backup.widgets.forEach { save(it) }
+        saveSettings(backup.settings.copy(onboarded = true))   // quem restaura já conhece o app
+        val installed = com.example.widgetsapp.widget.Widgets.installedIds(context)
+        store.edit { prefs ->
+            backup.widgets.forEach { w ->
+                val c = w.content
+                val clean = if (c is com.example.widgetsapp.model.PhotoContent) {
+                    val ok = c.photos.filter { java.io.File(it).exists() }
+                    w.copy(content = c.copy(photos = ok, index = 0))
+                } else w
+                if (w.id in installed) prefs[key(w.id)] = QuadroJson.encodeToString(clean)
+                else {
+                    val newId = freshInactiveId(prefs)
+                    prefs[key(newId)] = QuadroJson.encodeToString(inactiveCopy(clean, newId))
+                }
+            }
+        }
         return backup.widgets.size
     }
 

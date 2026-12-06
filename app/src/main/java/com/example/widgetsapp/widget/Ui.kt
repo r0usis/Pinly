@@ -113,11 +113,20 @@ fun WidgetRoot(cfg0: WidgetConfig, env: RenderEnv) {
         else -> true
     }
     var mod = GlanceModifier.fillMaxSize().background(ImageProvider(bmp), contentScale = androidx.glance.layout.ContentScale.Crop)
-    if (opensApp) mod = mod.clickable(actionStartActivity(
+    if (opensApp && !cfg.deleted) mod = mod.clickable(actionStartActivity(
         if (cfg.content is com.example.widgetsapp.model.CalendarContent) QuadroActivity.calendarIntent(ctx) else QuadroActivity.editIntent(ctx, cfg.id),
     ))
-    // Água: o widget inteiro é o botão "+1 copo"
-    if (cfg.content is WaterContent) mod = mod.clickable(actionRunCallback<AddGlassAction>(actionParametersOf(Keys.ID to cfg.id)))
+    // Água: os botões (+250 / +500 / desfazer) ficam dentro do widget
+
+    if (cfg.deleted) {
+        Box(modifier = mod.padding(pad), contentAlignment = androidx.glance.layout.Alignment.Center) {
+            androidx.glance.layout.Column(horizontalAlignment = androidx.glance.layout.Alignment.CenterHorizontally) {
+                QText("Widget excluído", 14f, pal.text, cfg.style.font, weight = FontWeight.Bold, maxLines = 1, align = TextAlign.Center)
+                QText("segure e arraste para remover", 11f, pal.sub, cfg.style.font, maxLines = 2, align = TextAlign.Center)
+            }
+        }
+        return
+    }
 
     Box(modifier = mod.padding(pad)) {
         when (val c = cfg.content) {

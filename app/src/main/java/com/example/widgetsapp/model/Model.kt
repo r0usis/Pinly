@@ -173,12 +173,42 @@ data class WeatherContent(
 ) : Content
 
 @Serializable
+data class WaterDay(val date: String, val count: Int, val goal: Int)
+
+/** Água em ml. [goal]/[count] em ml; [quick] = valores dos botões rápidos; [last] = última adição (para desfazer). */
+@Serializable
 @SerialName("water")
 data class WaterContent(
-    val goal: Int = 8,
+    val goal: Int = 2000,
     val count: Int = 0,
     val date: String = "",
-) : Content
+    /** Histórico diário (para a aba de acompanhamento), em ml. */
+    val log: List<WaterDay> = emptyList(),
+    val quick: List<Int> = listOf(250, 500),
+    val last: Int = 0,
+) : Content {
+    /** Dados antigos eram em copos (meta 3–10): converte para ml (1 copo = 250 ml). Idempotente. */
+    fun normalized(): WaterContent {
+        if (goal > 40 && log.none { it.goal in 1..40 }) return this
+        fun ml(v: Int, g: Int) = if (g in 1..40) v * 250 else v
+        return copy(
+            goal = if (goal in 1..40) goal * 250 else goal,
+            count = ml(count, goal),
+            log = log.map { if (it.goal in 1..40) it.copy(count = it.count * 250, goal = it.goal * 250) else it },
+        )
+    }
+}
+
+private val PT_BR = java.util.Locale("pt", "BR")
+
+/** "750 ml", "2 L", "1,25 L" (número e unidade separados, para o número ir grande). */
+fun mlParts(ml: Int): Pair<String, String> =
+    if (ml >= 1000) {
+        val s = if (ml % 1000 == 0) "${ml / 1000}" else String.format(PT_BR, "%.2f", ml / 1000.0).trimEnd('0').trimEnd(',')
+        s to "L"
+    } else "$ml" to "ml"
+
+fun mlLabel(ml: Int): String = mlParts(ml).let { (n, u) -> "$n $u" }
 
 @Serializable
 @SerialName("mood")
@@ -202,6 +232,10 @@ data class WidgetConfig(
     val size: WSize,
     val style: StyleConfig = StyleConfig(),
     val content: Content,
+    /** Quantas vezes a pessoa interagiu com o widget: os mais usados sobem na galeria. */
+    val uses: Int = 0,
+    /** Excluído pelo app, mas ainda na tela inicial: mostra "Widget excluído" até ser removido. */
+    val deleted: Boolean = false,
 )
 
 @Serializable
@@ -224,4 +258,8 @@ data class AppSettings(
     val moodQuestion: Boolean = false,
     val moodHour: Int = 21,
     val birthdays: List<Birthday> = emptyList(),
+    /** Já viu o tutorial de boas-vindas. */
+    val onboarded: Boolean = false,
+    /** Mostrar os eventos da agenda do celular no calendário do app. */
+    val phoneCalendar: Boolean = false,
 )

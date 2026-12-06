@@ -46,6 +46,8 @@ import com.example.widgetsapp.model.PomodoroPhase
 import com.example.widgetsapp.model.QuoteContent
 import com.example.widgetsapp.model.WSize
 import com.example.widgetsapp.model.WaterContent
+import com.example.widgetsapp.model.mlLabel
+import com.example.widgetsapp.model.mlParts
 import com.example.widgetsapp.model.WeekStart
 import com.example.widgetsapp.model.WidgetConfig
 import com.example.widgetsapp.ui.QuadroActivity
@@ -275,33 +277,62 @@ fun QuoteUi(cfg: WidgetConfig, c: QuoteContent, env: RenderEnv, pal: WPalette) {
 fun WaterUi(cfg: WidgetConfig, c: WaterContent, env: RenderEnv, pal: WPalette) {
     val font = cfg.style.font
     val count = if (c.date == today()) c.count else 0
+    val canUndo = c.date == today() && c.last > 0 && count > 0
     val water = pal.check
+    // altura útil (descontado o padding de 14dp de cada lado): o widget P pode ser bem mais baixo que 170dp
+    val avail = LocalSize.current.height.value - 28f
+    val wide = LocalSize.current.width.value >= 210f
+    val full = avail >= 170f
+    val withBars = avail >= 116f   // o título fica sempre; no widget baixo saem as barrinhas
+    val numSize = if (full) 40f else if (avail >= 116f) 28f else 26f
+    val barH = if (full) 14.dp else 10.dp
+    val btnH = if (full) 42.dp else if (avail >= 116f) 36.dp else 34.dp
+    val (num, unit) = mlParts(count)
+    val segments = 8
+    val filled = if (c.goal <= 0) 0 else (count * segments / c.goal).coerceIn(0, segments)
     Column(GlanceModifier.fillMaxSize()) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             QCaps(cfg.caption(), water, 10f, GlanceModifier.defaultWeight())
-            GIcon(R.drawable.ic_w_drop, water, 18.dp)
+            GIcon(R.drawable.ic_w_drop, water, if (withBars) 18.dp else 15.dp)
         }
         Spacer(GlanceModifier.defaultWeight())
         Row(verticalAlignment = Alignment.Bottom) {
-            QText("$count", 40f, pal.hero, font, weight = FontWeight.Bold)
-            Spacer(GlanceModifier.width(3.dp))
+            QText(num, numSize, pal.hero, font, weight = FontWeight.Bold)
+            Spacer(GlanceModifier.width(5.dp))
             Column {
-                QText("/${c.goal} copos", 15f, water, font, weight = FontWeight.Bold)
-                Spacer(GlanceModifier.height(5.dp))
+                QText("$unit · de ${mlLabel(c.goal)}", if (full) 14f else 12f, water, font, weight = FontWeight.Bold, maxLines = 1)
+                Spacer(GlanceModifier.height(if (full) 6.dp else 4.dp))
             }
         }
-        Spacer(GlanceModifier.height(8.dp))
-        Row(GlanceModifier.fillMaxWidth()) {
-            // Glance aceita no máximo 10 filhos por Row: o espaçamento vai em padding, não em Spacers
-            for (i in 0 until c.goal.coerceAtMost(10)) {
-                Box(GlanceModifier.defaultWeight().padding(end = if (i < c.goal.coerceAtMost(10) - 1) 4.dp else 0.dp)) {
-                    Box(GlanceModifier.fillMaxWidth().height(16.dp).cornerRadius(5.dp).background(if (i < count) water else pal.divider)) {}
+        Spacer(GlanceModifier.height(if (full) 10.dp else if (withBars) 8.dp else 6.dp))
+        if (withBars) {
+            Row(GlanceModifier.fillMaxWidth()) {
+                for (i in 0 until segments) {
+                    Box(GlanceModifier.defaultWeight().padding(end = if (i < segments - 1) 4.dp else 0.dp)) {
+                        Box(GlanceModifier.fillMaxWidth().height(barH).cornerRadius(5.dp).background(if (i < filled) water else pal.divider)) {}
+                    }
                 }
             }
+            Spacer(GlanceModifier.height(if (full) 16.dp else 12.dp))
         }
-        Spacer(GlanceModifier.height(10.dp))
-        Box(GlanceModifier.fillMaxWidth().height(42.dp).cornerRadius(21.dp).background(water), contentAlignment = Alignment.Center) {
-            QText("+ 1 copo", 14f, Color.White, font, weight = FontWeight.Bold)
+        // botões rápidos (+250 / +500) e desfazer
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            c.quick.take(2).forEachIndexed { i, q ->
+                if (i > 0) Spacer(GlanceModifier.width(6.dp))
+                Box(
+                    GlanceModifier.defaultWeight().height(btnH).cornerRadius(btnH / 2).background(water)
+                        .clickable(actionRunCallback<AddGlassAction>(actionParametersOf(Keys.ID to cfg.id, Keys.AMOUNT to q))),
+                    contentAlignment = Alignment.Center,
+                ) { QText(if (wide && !canUndo) "+$q ml" else "+$q", 14f, Color.White, font, weight = FontWeight.Bold, maxLines = 1) }
+            }
+            if (canUndo) {
+                Spacer(GlanceModifier.width(6.dp))
+                Box(
+                    GlanceModifier.size(btnH).cornerRadius(btnH / 2).background(pal.divider)
+                        .clickable(actionRunCallback<UndoWaterAction>(actionParametersOf(Keys.ID to cfg.id))),
+                    contentAlignment = Alignment.Center,
+                ) { GIcon(R.drawable.ic_w_reset, water, 18.dp) }
+            }
         }
     }
 }

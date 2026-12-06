@@ -133,6 +133,10 @@ fun CountdownPanel(c: CountdownContent, onChange: (CountdownContent) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OnZero.entries.forEach { QChip(it.label, c.onZero == it, { onChange(c.copy(onZero = it)) }) }
         }
+
+        SectionLabel("Compartilhar")
+        val shareCtx = androidx.compose.ui.platform.LocalContext.current
+        QButton("Gerar imagem para compartilhar", onClick = { ShareImage.share(shareCtx, c) }, modifier = Modifier.fillMaxWidth())
     }
 
     when (dialog) {

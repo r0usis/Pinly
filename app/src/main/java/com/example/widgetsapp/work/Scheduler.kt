@@ -45,6 +45,13 @@ object Scheduler {
 
     fun onWidgetSaved(context: Context, cfg: WidgetConfig) = resync(context)
 
+    /** Widget saiu da tela inicial (mas continua na galeria): só para os alarmes dele; fotos e conteúdo ficam. */
+    fun onWidgetDeactivated(context: Context, cfg: WidgetConfig) {
+        Alarms.cancel(context, Alarms.COUNTDOWN_ZERO, cfg.id)
+        Alarms.cancel(context, Alarms.POMODORO_END, cfg.id)
+    }
+
+    /** Widget excluído de vez (pela galeria): apaga também as fotos. */
     fun onWidgetRemoved(context: Context, cfg: WidgetConfig) {
         Alarms.cancel(context, Alarms.COUNTDOWN_ZERO, cfg.id)
         Alarms.cancel(context, Alarms.POMODORO_END, cfg.id)
@@ -76,7 +83,7 @@ object Scheduler {
         val now = System.currentTimeMillis()
         val installed = Widgets.installedIds(context)
 
-        repo.all().filter { it.id in installed }.forEach { cfg ->
+        repo.all().filter { it.id in installed && !it.deleted }.forEach { cfg ->
             when (val c = cfg.content) {
                 is CountdownContent ->
                     if (settings.notifyCountdown && c.targetMillis > now) Alarms.schedule(context, Alarms.COUNTDOWN_ZERO, cfg.id, c.targetMillis)

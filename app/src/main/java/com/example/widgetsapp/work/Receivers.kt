@@ -31,9 +31,7 @@ class PinResultReceiver : BroadcastReceiver() {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
         async {
             val repo = Repository.get(context)
-            repo.takePending()?.let {
-                val cfg = it.copy(id = id)
-                repo.save(cfg)
+            repo.adoptPending(id)?.let { cfg ->
                 Widgets.refresh(context, cfg)
                 Scheduler.onWidgetSaved(context, cfg)
             }
@@ -68,10 +66,11 @@ class AlarmReceiver : BroadcastReceiver() {
                     Alarms.schedule(context, Alarms.DAY_TICK, 0, Scheduler.nextMidnight())
                 }
                 Alarms.WATER_REMIND -> if (settings.waterReminder) {
-                    val pending = repo.all().any { cfg -> (cfg.content as? WaterContent)?.let { (if (it.date == today()) it.count else 0) < it.goal } == true }
+                    val installedNow = Widgets.installedIds(context)
+                    val pending = repo.all().filter { it.id in installedNow && !it.deleted }.any { cfg -> (cfg.content as? WaterContent)?.let { (if (it.date == today()) it.count else 0) < it.goal } == true }
                     if (pending) Notifier.show(
-                        context, 3000, Notifier.CH_WATER, "Hora de beber água 💧", "Toque em “+1 copo” para registrar.",
-                        listOf(Notifier.action(context, "+1 copo", Alarms.WATER_ADD)),
+                        context, 3000, Notifier.CH_WATER, "Hora de beber água 💧", "Toque em “+250 ml” para registrar.",
+                        listOf(Notifier.action(context, "+250 ml", Alarms.WATER_ADD)),
                     )
                     Alarms.schedule(context, Alarms.WATER_REMIND, 0, Scheduler.nextWater(settings.waterEveryHours))
                 }
@@ -87,7 +86,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     Alarms.schedule(context, Alarms.MOOD_ASK, 0, Scheduler.nextAt(settings.moodHour))
                 }
                 Alarms.WATER_ADD -> {
-                    Logic.forAll(context) { if (it.content is WaterContent) Logic.addGlass(context, it.id) }
+                    Logic.forAll(context) { w -> (w.content as? WaterContent)?.let { Logic.addWater(context, w.id, it.quick.firstOrNull() ?: 250) } }
                     context.getSystemService(NotificationManager::class.java).cancel(3000)
                 }
                 Alarms.MOOD_SET -> {

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.widgetsapp.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -197,10 +199,31 @@ private fun CalendarPanel(c: CalendarContent, onChange: (CalendarContent) -> Uni
 
 @Composable
 private fun WaterPanel(c: WaterContent, onChange: (WaterContent) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Stepper("Meta diária", c.goal, 3..10, " copos") { onChange(c.copy(goal = it, count = c.count.coerceAtMost(it))) }
-        QButton("Zerar hoje", { onChange(c.copy(count = 0)) }, Modifier.fillMaxWidth(), primary = false)
-        Text("Toque no widget para somar 1 copo. O contador zera sozinho à meia-noite.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val q1 = c.quick.getOrElse(0) { 250 }
+    val q2 = c.quick.getOrElse(1) { 500 }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionLabel("Meta diária")
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1500, 2000, 2500, 3000, 3500).forEach { g ->
+                QChip(com.example.widgetsapp.model.mlLabel(g), c.goal == g, { onChange(c.copy(goal = g)) })
+            }
+        }
+        Stepper("Ajuste fino", c.goal / 100, 5..60, "00 ml") { onChange(c.copy(goal = it * 100)) }
+
+        SectionLabel("Botão 1 do widget")
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(100, 150, 200, 250, 300).forEach { v -> QChip("$v ml", q1 == v, { onChange(c.copy(quick = listOf(v, q2))) }) }
+        }
+        SectionLabel("Botão 2 do widget")
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(350, 400, 500, 600, 750, 1000).forEach { v -> QChip("$v ml", q2 == v, { onChange(c.copy(quick = listOf(q1, v))) }) }
+        }
+
+        QButton("Zerar hoje", { onChange(c.copy(count = 0, last = 0)) }, Modifier.fillMaxWidth(), primary = false)
+        Text(
+            "Toque nos botões do widget para somar. O botão ↶ desfaz a última adição. O total zera sozinho à meia-noite e o histórico fica em Acompanhamento.",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

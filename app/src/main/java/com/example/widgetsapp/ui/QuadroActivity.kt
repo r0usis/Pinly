@@ -1,5 +1,6 @@
 package com.example.widgetsapp.ui
 
+import kotlinx.coroutines.launch
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -33,6 +34,9 @@ sealed interface Screen {
     data object Gallery : Screen
     data object Settings : Screen
     data object Calendar : Screen
+    data object Onboarding : Screen
+    /** Acompanhamento de água (aba 0) e humor (aba 1). */
+    data class Tracker(val tab: Int = 0) : Screen
     /** [widgetId] != null → editando um widget que já está na tela inicial. [presetDate] = nota nova já com data (vem do calendário). */
     data class Editor(val type: WidgetType, val widgetId: Int?, val presetDate: String? = null) : Screen
 }
@@ -93,18 +97,33 @@ class QuadroActivity : ComponentActivity() {
 fun QuadroApp(screen: Screen, navigate: (Screen) -> Unit, onConfigured: () -> Unit) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
-    val settings by repo.settings.collectAsState(initial = AppSettings())
+    // null = ainda lendo: evita mostrar o tutorial por um instante para quem já viu
+    val loaded by repo.settings.collectAsState(initial = null as AppSettings?)
+    val settings = loaded ?: AppSettings(onboarded = true)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val firstRun = loaded != null && !settings.onboarded && screen == Screen.Gallery
+    fun finishOnboarding() {
+        scope.launch { repo.saveSettings(repo.settingsNow().copy(onboarded = true)) }
+        navigate(Screen.Gallery)
+    }
 
     QuadroTheme(settings) {
         // Surface define a cor de conteúdo padrão: sem ela, textos sem cor explícita ficam pretos no modo escuro
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+            if (loaded == null) return@Surface
+            if (firstRun) { OnboardingScreen(settings, onFinish = ::finishOnboarding); return@Surface }
             when (screen) {
+                Screen.Onboarding -> {
+                    BackHandler { navigate(Screen.Settings) }
+                    OnboardingScreen(settings, onFinish = ::finishOnboarding)
+                }
                 Screen.Gallery -> GalleryScreen(
                     settings = settings,
                     onOpenWidget = { navigate(Screen.Editor(it.type, it.id)) },
                     onNew = { navigate(Screen.Editor(it, null)) },
                     onSettings = { navigate(Screen.Settings) },
                     onCalendar = { navigate(Screen.Calendar) },
+                    onTracker = { navigate(Screen.Tracker()) },
                 )
                 Screen.Calendar -> {
                     BackHandler { navigate(Screen.Gallery) }
@@ -113,9 +132,13 @@ fun QuadroApp(screen: Screen, navigate: (Screen) -> Unit, onConfigured: () -> Un
                         onAddReminder = { navigate(Screen.Editor(WidgetType.NOTE, null, it.toString())) },
                     )
                 }
+                is Screen.Tracker -> {
+                    BackHandler { navigate(Screen.Gallery) }
+                    TrackerScreen(settings, screen.tab, onBack = { navigate(Screen.Gallery) })
+                }
                 Screen.Settings -> {
                     BackHandler { navigate(Screen.Gallery) }
-                    SettingsScreen(settings, onBack = { navigate(Screen.Gallery) })
+                    SettingsScreen(settings, onBack = { navigate(Screen.Gallery) }, onTutorial = { navigate(Screen.Onboarding) })
                 }
                 is Screen.Editor -> EditorHost(screen, settings, repo, navigate, onConfigured)
             }
@@ -143,9 +166,11 @@ private fun EditorHost(screen: Screen.Editor, settings: AppSettings, repo: Repos
         if (screen.widgetId != null) LaunchedEffect(Unit) { if (repo.get(screen.widgetId) == null) navigate(Screen.Gallery) }
         return
     }
+    val onHome = screen.widgetId != null && screen.widgetId in Widgets.installedIds(ctx)
     EditorScreen(
         initial = cfg,
-        existing = screen.widgetId != null,
+        existing = onHome,
+        inactive = screen.widgetId != null && !onHome,
         settings = settings,
         onBack = { navigate(if (screen.presetDate != null) Screen.Calendar else Screen.Gallery) },
         onDone = { onConfigured(); navigate(Screen.Gallery) },

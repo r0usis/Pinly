@@ -25,8 +25,8 @@ class QuadroWidget(private val type: WidgetType, private val size: WSize) : Glan
         val repo = Repository.get(context)
         // o launcher chama onUpdate logo ao fixar: se há um rascunho do editor para este tipo, ele vira a config
         val cfg = repo.get(appWidgetId)
-            ?: (repo.takePending()?.takeIf { it.type == type && it.size == size }?.copy(id = appWidgetId)
-                ?: Defaults.newConfig(type, size, repo.settingsNow(), appWidgetId)).also { repo.save(it) }
+            ?: (repo.adoptPending(appWidgetId, type, size)
+                ?: Defaults.newConfig(type, size, repo.settingsNow(), appWidgetId).also { repo.save(it) })
         val initialEnv = RenderEnv.load(context, cfg)
         provideContent {
             // O Glance mantém a sessão viva e update() só recompõe: por isso o conteúdo observa o DataStore

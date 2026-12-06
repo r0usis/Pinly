@@ -19,14 +19,17 @@ import java.time.LocalDate
 object Keys {
     val ID = ActionParameters.Key<Int>("quadro_id")
     val INDEX = ActionParameters.Key<Int>("quadro_index")
+    val AMOUNT = ActionParameters.Key<Int>("quadro_amount")
 }
 
 fun today(): String = LocalDate.now().toString()
 
 /** Regras dos widgets interativos; usadas tanto pelos callbacks do Glance quanto pelas notificações/alarmes. */
 object Logic {
-    private suspend fun mutate(context: Context, id: Int, transform: (WidgetConfig) -> WidgetConfig) {
-        Repository.get(context).update(id, transform)?.let { Widgets.refresh(context, it) }
+    /** [interaction] = foi a pessoa que mexeu (conta para "mais usados" na galeria). */
+    private suspend fun mutate(context: Context, id: Int, interaction: Boolean = true, transform: (WidgetConfig) -> WidgetConfig) {
+        Repository.get(context).update(id) { transform(it).let { n -> if (interaction) n.copy(uses = n.uses + 1) else n } }
+            ?.let { Widgets.refresh(context, it) }
     }
 
     suspend fun toggleItem(context: Context, id: Int, index: Int) = mutate(context, id) { cfg ->
@@ -53,15 +56,28 @@ object Logic {
         if (fresh != null) mutate(context, id) { it.copy(content = fresh) } else Widgets.refresh(context, cfg)
     }
 
-    suspend fun addGlass(context: Context, id: Int) = mutate(context, id) { cfg ->
+    /** Soma [amount] ml (botão rápido do widget ou da notificação). Passar da meta é permitido. */
+    suspend fun addWater(context: Context, id: Int, amount: Int) = mutate(context, id) { cfg ->
         val c = cfg.content as? WaterContent ?: return@mutate cfg
-        val count = if (c.date == today()) c.count else 0
-        cfg.copy(content = c.copy(date = today(), count = if (count >= c.goal) 0 else count + 1))
+        val base = if (c.date == today()) c.count else 0
+        val next = (base + amount).coerceIn(0, 20_000)
+        cfg.copy(content = c.copy(date = today(), count = next, last = amount, log = waterLog(c, next)))
     }
+
+    /** Desfaz a última adição de hoje. */
+    suspend fun undoWater(context: Context, id: Int) = mutate(context, id) { cfg ->
+        val c = cfg.content as? WaterContent ?: return@mutate cfg
+        if (c.date != today() || c.last <= 0) return@mutate cfg
+        val next = (c.count - c.last).coerceAtLeast(0)
+        cfg.copy(content = c.copy(count = next, last = 0, log = waterLog(c, next)))
+    }
+
+    private fun waterLog(c: WaterContent, count: Int) =
+        (c.log.filter { it.date != today() } + com.example.widgetsapp.model.WaterDay(today(), count, c.goal)).takeLast(400)
 
     suspend fun recordMood(context: Context, id: Int, value: Int) = mutate(context, id) { cfg ->
         val c = cfg.content as? MoodContent ?: return@mutate cfg
-        val log = (c.log.filter { it.date != today() } + MoodEntry(today(), value)).sortedBy { it.date }.takeLast(30)
+        val log = (c.log.filter { it.date != today() } + MoodEntry(today(), value)).sortedBy { it.date }.takeLast(400)
         cfg.copy(content = c.copy(log = log))
     }
 
@@ -96,7 +112,7 @@ object Logic {
     /** O tempo da fase acabou: vai para a próxima fase (parada, esperando o toque no ▶). Devolve a fase concluída. */
     suspend fun pomodoroPhaseEnd(context: Context, id: Int): PomodoroPhase? {
         var finished: PomodoroPhase? = null
-        mutate(context, id) { cfg ->
+        mutate(context, id, interaction = false) { cfg ->
             val c = cfg.content as? PomodoroContent ?: return@mutate cfg
             finished = c.phase
             val next = if (c.phase == PomodoroPhase.FOCUS) {
@@ -128,9 +144,15 @@ class WeatherRefreshAction : ActionCallback {
     }
 }
 
+class UndoWaterAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        Logic.undoWater(context, parameters[Keys.ID] ?: return)
+    }
+}
+
 class AddGlassAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        Logic.addGlass(context, parameters[Keys.ID] ?: return)
+        Logic.addWater(context, parameters[Keys.ID] ?: return, parameters[Keys.AMOUNT] ?: 250)
     }
 }
 

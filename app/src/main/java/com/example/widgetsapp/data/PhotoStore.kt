@@ -19,13 +19,43 @@ object PhotoStore {
         while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_STORED_PX * 2) sample *= 2
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
             ?: return null
-        val scale = MAX_STORED_PX.toFloat() / maxOf(bmp.width, bmp.height)
-        val out = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+        // a câmera salva a foto "deitada" e guarda o giro certo no EXIF: aplica esse giro (e espelhamento) antes de salvar
+        val orientation = runCatching {
+            android.media.ExifInterface(bytes.inputStream()).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)
+        }.getOrDefault(android.media.ExifInterface.ORIENTATION_NORMAL).let { exif ->
+            if (exif != android.media.ExifInterface.ORIENTATION_NORMAL && exif != android.media.ExifInterface.ORIENTATION_UNDEFINED) exif
+            else when (mediaStoreDegrees(context, uri)) {   // alguns apps tiram o EXIF e deixam o giro só na galeria
+                90 -> android.media.ExifInterface.ORIENTATION_ROTATE_90
+                180 -> android.media.ExifInterface.ORIENTATION_ROTATE_180
+                270 -> android.media.ExifInterface.ORIENTATION_ROTATE_270
+                else -> exif
+            }
+        }
+        val scale = minOf(1f, MAX_STORED_PX.toFloat() / maxOf(bmp.width, bmp.height))
+        val m = android.graphics.Matrix().apply {
+            postScale(scale, scale)
+            when (orientation) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                android.media.ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+                android.media.ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
+            }
+        }
+        val out = if (m.isIdentity) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
         val dir = File(context.filesDir, "photos").apply { mkdirs() }
         val file = File(dir, "p_${System.nanoTime()}.jpg")
         file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         file.absolutePath
     }.getOrNull()
+
+    private fun mediaStoreDegrees(context: Context, uri: Uri): Int = runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.MediaStore.Images.ImageColumns.ORIENTATION), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else 0
+        } ?: 0
+    }.getOrDefault(0)
 
     fun load(path: String?): Bitmap? {
         if (path.isNullOrEmpty()) return null

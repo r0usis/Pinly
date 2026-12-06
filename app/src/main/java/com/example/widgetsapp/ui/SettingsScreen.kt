@@ -73,12 +73,13 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<String, T>>, onDismiss: (
 }
 
 @Composable
-fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
+fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onTutorial: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val repo = remember { Repository.get(ctx) }
     val c = MaterialTheme.colorScheme
     var dialog by remember { mutableStateOf("") }
+    val appVersion = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
 
     fun save(next: AppSettings) = scope.launch {
         repo.saveSettings(next)
@@ -87,6 +88,10 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
     }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val calPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) save(settings.copy(phoneCalendar = true))
+        else Toast.makeText(ctx, "Sem permissão, o Pinly não consegue ler a agenda", Toast.LENGTH_SHORT).show()
+    }
     fun ensureNotifPermission() {
         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
@@ -138,6 +143,17 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
             QRow("Cantos", "${settings.defaultCorner}", { dialog = "corner" })
             QRow("Início da semana", settings.weekStart.label, { dialog = "week" })
 
+            SectionLabel("Calendário", Modifier.padding(top = 18.dp, bottom = 4.dp))
+            QSwitchRow(
+                "Mostrar agenda do celular", settings.phoneCalendar && com.example.widgetsapp.data.CalendarEvents.hasPermission(ctx),
+                { on ->
+                    if (!on) save(settings.copy(phoneCalendar = false))
+                    else if (com.example.widgetsapp.data.CalendarEvents.hasPermission(ctx)) save(settings.copy(phoneCalendar = true))
+                    else calPermission.launch(Manifest.permission.READ_CALENDAR)
+                },
+                hint = "Só lê os eventos para mostrar no calendário do Pinly. Nada é criado nem mudado na sua agenda.",
+            )
+
             SectionLabel("Lembretes", Modifier.padding(top = 18.dp, bottom = 4.dp))
             QRow("Avisar quando contagem zerar", trailing = {
                 androidx.compose.material3.Switch(settings.notifyCountdown, {
@@ -151,7 +167,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
 
             SectionLabel("Dados", Modifier.padding(top = 18.dp, bottom = 4.dp))
             QRow("Backup e restauração", onClick = { dialog = "backup" })
-            QRow("Sobre o Pinly", "v1.0", { dialog = "about" })
+            QRow("Ver o tutorial de novo", onClick = onTutorial)
+            QRow("Sobre o Pinly", "v$appVersion", { dialog = "about" })
         }
     }
 
@@ -188,7 +205,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
         }
         "about" -> AlertDialog(
             onDismissRequest = dismiss,
-            title = { Text("Pinly v1.0") },
+            title = { Text("Pinly v$appVersion") },
             text = { Text("Monte a sua tela inicial com widgets feitos do seu jeito: cores, fontes, cantos e fotos. Um número grande, um rótulo pequeno e um único acento.") },
             confirmButton = { TextButton(dismiss) { Text("OK") } },
         )

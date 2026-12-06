@@ -139,7 +139,7 @@ private fun Summary(d: CalendarData) {
 }
 
 @Composable
-private fun MiniCard(modifier: Modifier, bg: Color, fg: Color, @Suppress("UNUSED_PARAMETER") sub: Color, border: Color?, content: @Composable () -> Unit) {
+internal fun MiniCard(modifier: Modifier, bg: Color, fg: Color, @Suppress("UNUSED_PARAMETER") sub: Color, border: Color?, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides fg) {
         Column(
@@ -150,7 +150,7 @@ private fun MiniCard(modifier: Modifier, bg: Color, fg: Color, @Suppress("UNUSED
 }
 
 @Composable
-private fun Value(main: String, suffix: String, suffixColor: Color) {
+internal fun Value(main: String, suffix: String, suffixColor: Color) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(main, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         if (suffix.isNotEmpty()) Text(suffix, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = suffixColor, modifier = Modifier.padding(bottom = 2.dp))
@@ -158,7 +158,7 @@ private fun Value(main: String, suffix: String, suffixColor: Color) {
 }
 
 @Composable
-private fun Caption(text: String, color: Color) = Text(text, fontSize = 11.sp, color = color, lineHeight = 14.sp, maxLines = 2)
+internal fun Caption(text: String, color: Color) = Text(text, fontSize = 11.sp, color = color, lineHeight = 14.sp, maxLines = 2)
 
 @Composable
 private fun MonthCard(d: CalendarData, month: YearMonth, selected: LocalDate, ws: WeekStart, onMonth: (YearMonth) -> Unit, onSelect: (LocalDate) -> Unit) {
@@ -308,6 +308,10 @@ private fun DayPanel(d: CalendarData, sel: LocalDate, onAdd: (LocalDate) -> Unit
             Box(Modifier.width(8.dp))
             Text("Lembrete neste dia", color = c.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
+        Text(
+            "O lembrete vira uma nota com data aqui no Pinly. Ele não vai para a agenda do celular.",
+            fontSize = 12.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        )
     }
 }
 

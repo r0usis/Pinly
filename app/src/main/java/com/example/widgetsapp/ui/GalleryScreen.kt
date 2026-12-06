@@ -59,6 +59,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -84,6 +96,18 @@ import com.example.widgetsapp.model.WidgetGroup
 import com.example.widgetsapp.model.WidgetType
 import com.example.widgetsapp.widget.Widgets
 
+/** Junta os widgets pequenos (P) de dois em dois, para nenhum ficar sozinho com um buraco ao lado. */
+private fun List<WidgetConfig>.pairSmall(): List<WidgetConfig> {
+    val rest = toMutableList()
+    val out = ArrayList<WidgetConfig>(size)
+    while (rest.isNotEmpty()) {
+        val w = rest.removeAt(0)
+        out += w
+        if (w.size == WSize.P) rest.indexOfFirst { it.size == WSize.P }.takeIf { it >= 0 }?.let { out += rest.removeAt(it) }
+    }
+    return out
+}
+
 fun WidgetType.icon(): ImageVector = when (this) {
     WidgetType.COUNTDOWN -> Icons.Outlined.HourglassTop
     WidgetType.NOTE -> Icons.Outlined.EditNote
@@ -106,11 +130,13 @@ fun GalleryScreen(
     onNew: (WidgetType) -> Unit,
     onSettings: () -> Unit,
     onCalendar: () -> Unit = {},
+    onTracker: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     val repo = remember { Repository.get(ctx) }
-    val all by repo.widgets.collectAsState(initial = emptyList())
+    val all0 by repo.widgets.collectAsState(initial = emptyList())
+    val all = all0.filter { !it.deleted }
     var installed by remember { mutableStateOf(Widgets.installedIds(ctx)) }
     var filter by remember { mutableStateOf<WidgetGroup?>(null) }
     var picker by remember { mutableStateOf(false) }
@@ -122,8 +148,38 @@ fun GalleryScreen(
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
-    val installedAll = all.filter { it.id in installed }
-    val active = installedAll.filter { filter == null || it.type.group == filter }
+    val installedAll = all   // chips contam todos os widgets (na tela inicial + inativos)
+    // os mais usados (mais interagidos) vão para o topo
+    val activeAll = all.filter { it.id in installed && (filter == null || it.type.group == filter) }
+        .sortedWith(compareByDescending<WidgetConfig> { it.uses }.thenBy { it.id }).pairSmall()
+    val inactiveAll = all.filter { it.id !in installed && (filter == null || it.type.group == filter) }.pairSmall()
+    // "ver mais": mostra só até um pouco antes do fim da tela; o resto fica atrás do botão
+    val cfgScreen = androidx.compose.ui.platform.LocalConfiguration.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val ordered = activeAll + inactiveAll
+    val budget = cfgScreen.screenHeightDp * 0.55f
+    val shown = if (expanded) ordered.size else run {
+        var acc = 0f; var n = 0
+        var open = false   // um P esperando o par na mesma linha
+        for (w in ordered) {
+            if (n == activeAll.size) open = false   // seção nova, linha nova
+            val gh = when { w.type == WidgetType.CALENDAR && w.size == WSize.G -> 450; w.size == WSize.G -> 280; else -> w.heightDp }
+            val cw = if (w.size == WSize.P) (cfgScreen.screenWidthDp - 46f) / 2f else cfgScreen.screenWidthDp - 32f
+            val h = cw * gh / w.widthDp
+            acc += (if (w.size == WSize.P) h / 2f else h) + Tk.GAP
+            if (acc > budget && n >= 2) break
+            open = w.size == WSize.P && !open
+            n++
+        }
+        // não corta um par de pequenos no meio: o card ao lado vem junto
+        if (open && n < ordered.size && n != activeAll.size && ordered[n].size == WSize.P) n + 1 else n
+    }
+    val visible = ordered.take(shown)
+    val active = activeAll.filter { it in visible }
+    val inactive = inactiveAll.filter { it in visible }
+    val hidden = ordered.size - shown
+    val scope = rememberCoroutineScope()
+    var toDelete by remember { mutableStateOf<WidgetConfig?>(null) }
     val creatable = WidgetType.entries
     val today = remember { java.time.LocalDate.now() }
     val dateLabel = remember(today) {
@@ -152,6 +208,11 @@ fun GalleryScreen(
                         )
                     }
                     Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(c.surface).border(1.dp, c.outline, CircleShape).clickable(onClick = onTracker),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Outlined.Insights, contentDescription = "Acompanhamento de água e humor", modifier = Modifier.size(20.dp), tint = c.onSurface) }
+                    Spacer(Modifier.size(8.dp))
+                    Box(
                         Modifier.size(44.dp).clip(CircleShape).background(c.surface).border(1.dp, c.outline, CircleShape).clickable(onClick = onCalendar),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Outlined.CalendarMonth, contentDescription = "Calendário", modifier = Modifier.size(20.dp), tint = c.onSurface) }
@@ -173,7 +234,7 @@ fun GalleryScreen(
             }
             item(span = { GridItemSpan(6) }) { SectionLabel("na tela inicial", Modifier.padding(start = 4.dp, top = 4.dp)) }
 
-            if (active.isEmpty()) {
+            if (active.isEmpty() && inactive.isEmpty()) {
                 item(span = { GridItemSpan(6) }) {
                     Text(
                         "Nada por aqui ainda. Toque em “novo widget” ou escolha um tipo abaixo.",
@@ -194,12 +255,107 @@ fun GalleryScreen(
                     Modifier.fillMaxWidth().aspectRatio(cfg.widthDp.toFloat() / gh),
                     maxScale = 1.4f,
                     heightDp = gh,
-                    onClick = { onOpenWidget(cfg) },
+                    onClick = {
+                        scope.launch { repo.update(cfg.id) { it.copy(uses = it.uses + 1) } }
+                        onOpenWidget(cfg)
+                    },
                 )
+            }
+
+            if (inactive.isNotEmpty()) {
+                item(span = { GridItemSpan(6) }) { SectionLabel("desativados", Modifier.padding(start = 4.dp, top = 10.dp)) }
+                items(inactive, key = { "off${it.id}" }, span = { GridItemSpan(if (it.size == WSize.P) 3 else 6) }) { cfg ->
+                    val gh = when {
+                        cfg.type == WidgetType.CALENDAR && cfg.size == WSize.G -> 450
+                        cfg.size == WSize.G -> 280
+                        else -> cfg.heightDp
+                    }
+                    val shape = RoundedCornerShape(Tk.RADIUS_CARD.dp)
+                    Box(Modifier.fillMaxWidth().aspectRatio(cfg.widthDp.toFloat() / gh)) {
+                        Box(Modifier.matchParentSize().alpha(0.55f)) {
+                            WidgetPreview(cfg, Modifier.fillMaxSize(), maxScale = 1.4f, heightDp = gh, onClick = { onOpenWidget(cfg) })
+                        }
+                        Box(Modifier.matchParentSize().clip(shape).background(Color(0xFF9A9094).copy(alpha = 0.28f)))
+                        // excluir de vez
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(6.dp).size(44.dp).clip(CircleShape)
+                                .clickable { toDelete = cfg },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.size(30.dp).clip(CircleShape).background(c.surface).border(1.dp, c.outline, CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Close, contentDescription = "Excluir ${cfg.type.tileLabel}", modifier = Modifier.size(16.dp), tint = c.onSurface)
+                            }
+                        }
+                        // ativar: pede ao launcher para fixar na tela inicial
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).height(44.dp)
+                                .clip(RoundedCornerShape(22.dp)).background(c.primary)
+                                .clickable {
+                                    scope.launch {
+                                        if (!Pinning.request(ctx, cfg)) {
+                                            android.widget.Toast.makeText(
+                                                ctx, "Seu launcher não permite adicionar daqui. Segure um espaço vazio da tela inicial e escolha Widgets › Pinly.",
+                                                android.widget.Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 20.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("Ativar", color = c.onPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+
+            if (hidden > 0 || (expanded && ordered.size > 2)) {
+                item(span = { GridItemSpan(6) }, key = "more") {
+                    val bg = c.background
+                    Box(
+                        Modifier.fillMaxWidth().height(56.dp).then(
+                            if (!expanded) Modifier.drawBehind {
+                                // fade na cor do fundo: dá a impressão de que a lista terminou ali
+                                val fade = 130.dp.toPx()
+                                drawRect(
+                                    brush = Brush.verticalGradient(listOf(Color.Transparent, bg), startY = -fade, endY = size.height * 0.45f),
+                                    topLeft = Offset(0f, -fade), size = androidx.compose.ui.geometry.Size(size.width, fade + size.height),
+                                )
+                            } else Modifier,
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(22.dp))
+                                .clickable { expanded = !expanded }.padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(if (expanded) "Ver menos" else "Ver mais · $hidden", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
+                            Spacer(Modifier.size(4.dp))
+                            Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, Modifier.size(20.dp), tint = c.onSurface)
+                        }
+                    }
+                }
             }
 
             item(span = { GridItemSpan(6) }) { SectionLabel("criar novo", Modifier.padding(start = 4.dp, top = 10.dp)) }
             items(creatable, span = { GridItemSpan(2) }) { type -> NewTile(type) { onNew(type) } }
+        }
+
+        toDelete?.let { w ->
+            AlertDialog(
+                onDismissRequest = { toDelete = null },
+                title = { Text("Excluir ${w.type.tileLabel}?") },
+                text = { Text("O conteúdo deste widget será apagado de vez.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        toDelete = null
+                        scope.launch {
+                            com.example.widgetsapp.work.Scheduler.onWidgetRemoved(ctx, w)
+                            repo.delete(w.id)
+                        }
+                    }) { Text("Excluir") }
+                },
+                dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancelar") } },
+            )
         }
 
         // FAB: pílula de 56dp, tinta, sombra suave
@@ -237,13 +393,13 @@ private fun NewTile(type: WidgetType, modifier: Modifier = Modifier, onClick: ()
     val c = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(Tk.RADIUS_MINI.dp)
     Column(
-        modifier.height(68.dp).clip(shape).background(c.surface).border(1.dp, c.outline, shape).clickable(onClick = onClick),
+        modifier.height(96.dp).clip(shape).background(c.surface).border(1.dp, c.outline, shape).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(c.surfaceVariant), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(c.surfaceVariant), contentAlignment = Alignment.Center) {
             Icon(type.icon(), contentDescription = null, modifier = Modifier.size(18.dp), tint = c.tertiary)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(type.tileLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface, maxLines = 1)
     }
 }
