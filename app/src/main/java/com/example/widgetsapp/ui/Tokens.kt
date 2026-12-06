@@ -48,6 +48,45 @@ object Tk {
     const val WEATHER_TOP = 0xFF3E7BD0L
     const val WEATHER_BOTTOM = 0xFF8EC5F5L
 
+    // Bichinho virtual: desenho (mesmas cores no claro e no escuro)
+    const val PET_CAT_BODY = 0xFFF2A36BL
+    const val PET_CAT_DARK = 0xFFE0884CL     // rabo, listras
+    const val PET_CAT_LIGHT = 0xFFFDDCBFL    // barriga, patas
+    const val PET_CAT_INNER = 0xFFFFB8CCL    // orelha por dentro
+    const val PET_DOG_BODY = 0xFFE6B98AL
+    const val PET_DOG_DARK = 0xFFA8703FL     // orelhas
+    const val PET_DOG_LIGHT = 0xFFF9EAD9L    // focinho
+    const val PET_DOG_SPOT = 0xFFCF9A63L
+    const val PET_TONGUE = 0xFFFF7FA3L
+    const val PET_FISH_BODY = 0xFFFF8FB1L
+    const val PET_FISH_DARK = 0xFFF0628DL    // cauda, nadadeiras
+    const val PET_FISH_LIGHT = 0xFFFFC8D8L   // listras
+    const val PET_FISH_CHEEK = 0xFFE2386EL   // usado com 35%
+    const val PET_CHEEK = 0xFFFF6F98L        // usado com 40%
+    // Bichinho virtual: fundos por espécie (o peixe usa os de água)
+    const val PET_CAT_EMPTY = 0xFFF3C3D3L    // copinho vazio do gato (fundo SOFT, texto SOFT_INK, destaque PRIMARY)
+    const val PET_DOG_BG = 0xFFE2F3EBL
+    const val PET_DOG_INK = 0xFF1F4D3EL      // destaque do cachorro = DOT_ROTINA
+    const val PET_DOG_EMPTY = 0xFFBFE0D2L
+    const val PET_GONE_BG = 0xFFEFE7E9L
+    const val PET_GONE_INK = 0xFF5E4D54L
+    const val PET_GONE_TEXT = 0xFF6E5C63L
+    const val PET_GONE_SUB = 0xFF8F7F85L
+    const val PET_GONE_BORDER = 0xFFD9C9CFL
+    const val PET_CUP_EMPTY = 0xFFF3D0DBL    // copinho vazio nas linhas do app
+    // Bichinho virtual: palco no app
+    const val PET_STAGE_FISH_TOP = 0xFFD3E5FBL
+    const val PET_SAND = 0xFFF4E6C9L
+    const val PET_SAND_STONE = 0xFFD9C6A0L
+    const val PET_SAND_STONE_2 = 0xFFE3D2AEL
+    const val PET_CUSHION = 0xFFF7C6D5L
+    const val PET_RUG = 0xFFC7E6D7L
+    const val PET_BALL = 0xFFF2B544L
+    // Bichinho virtual: reações
+    const val PET_HEART = 0xFFFF5C8AL
+    const val PET_CRUMB = 0xFFC9782FL
+    const val PET_CRUMB_LIGHT = 0xFFE39A4FL
+
     // Modo escuro (derivado do mesmo rosa)
     const val DARK_BG = 0xFF1E0F17L
     const val DARK_SURFACE = 0xFF2A1520L
