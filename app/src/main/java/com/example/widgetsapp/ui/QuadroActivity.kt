@@ -166,6 +166,11 @@ private fun EditorHost(screen: Screen.Editor, settings: AppSettings, repo: Repos
         if (screen.widgetId != null) LaunchedEffect(Unit) { if (repo.get(screen.widgetId) == null) navigate(Screen.Gallery) }
         return
     }
+    if (cfg.content is com.example.widgetsapp.model.PetContent) {
+        // o bichinho não tem editor: Adotar, a tela dele ou o aviso de que desapareceu
+        PetHost(cfg, screen.widgetId, settings, onBack = { navigate(Screen.Gallery) }, onConfigured = onConfigured)
+        return
+    }
     val onHome = screen.widgetId != null && screen.widgetId in Widgets.installedIds(ctx)
     EditorScreen(
         initial = cfg,

@@ -41,6 +41,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CloudOff
@@ -98,8 +102,8 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-private const val STEPS = 7
-private val CTAS = listOf("Bora começar", "Continuar", "Ficou lindo", "Entendi", "Entendi", "Quase lá", "Ir pro Pinly!")
+private const val STEPS = 8
+private val CTAS = listOf("Bora começar", "Continuar", "Ficou lindo", "Entendi", "Entendi", "Continuar", "Quase lá", "Ir pro Pinly!")
 
 /**
  * Primeiros passos (design "Onboarding Pinly · 1a Passo a passo"): telas cheias, cada uma com um widget de verdade
@@ -139,6 +143,7 @@ fun OnboardingScreen(settings: AppSettings, onFinish: () -> Unit) {
                     3 -> StepInactive(settings)
                     4 -> StepCalendar(settings)
                     5 -> StepTracking(settings)
+                    6 -> StepPet()
                     else -> StepBackup()
                 }
             }
@@ -293,7 +298,7 @@ private fun WidgetType.explain(): String = when (this) {
 private fun StepTypes() {
     val c = MaterialTheme.colorScheme
     var sel by remember { mutableStateOf(WidgetType.COUNTDOWN) }
-    StepHeader("Tem widget pra tudo. Quase tudo.", "São 11 tipos. Toque num pra ver o que ele faz.")
+    StepHeader("Tem widget pra tudo. Quase tudo.", "São ${WidgetType.entries.size} tipos. Toque num pra ver o que ele faz.")
     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WidgetType.entries.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -641,7 +646,56 @@ private fun StepTracking(settings: AppSettings) {
 private fun moodTint(v: Int) = Tk.c(when (v) { 1 -> Tk.MOOD_BAD; 2 -> Tk.MOOD_OK; else -> Tk.MOOD_GOOD })
 private fun moodIco(v: Int): ImageVector = when (v) { 1 -> Icons.Outlined.SentimentDissatisfied; 2 -> Icons.Outlined.SentimentNeutral; else -> Icons.Outlined.SentimentSatisfied }
 
-// ───────────────────────── 7 · backup ─────────────────────────
+// ───────────────────────── 7 · bichinho ─────────────────────────
+
+@Composable
+private fun StepPet() {
+    val c = MaterialTheme.colorScheme
+    var kind by rememberSaveable { mutableStateOf(com.example.widgetsapp.model.PetKind.CAT) }
+    var reactKey by remember { mutableIntStateOf(0) }
+    Label("novidade")
+    Spacer(Modifier.height(4.dp))
+    StepHeader("Um bichinho pra chamar de seu", "Ele mora num widget, se mexe sozinho e conta com você pra comer, brincar e ganhar carinho.")
+    PetStage(
+        kind, 268.dp,
+        Modifier.padding(top = 18.dp).clickable(
+            remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
+            onClickLabel = "Fazer carinho",
+        ) { reactKey++ },
+        compact = true,
+    ) {
+        PetArt(
+            kind, com.example.widgetsapp.widget.PetMood.HAPPY, 170.dp,
+            Modifier.align(Alignment.BottomCenter).offset(y = (-36).dp),
+            reaction = if (reactKey > 0) PetReaction.PET else null, reactKey = reactKey,
+        )
+        PetSpeech(com.example.widgetsapp.widget.PetLogic.hello(kind), Modifier.align(Alignment.TopStart).padding(16.dp), maxWidth = 220.dp)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        com.example.widgetsapp.model.PetKind.entries.forEach { k -> QChip(k.label, k == kind, { kind = k; reactKey = 0 }) }
+    }
+    Column(Modifier.padding(top = 14.dp)) {
+        listOf(
+            Icons.Rounded.Restaurant to "Alimente todo dia pelo app",
+            Icons.Rounded.Favorite to "Brinque, dê banho e faça carinho",
+            Icons.Rounded.Cloud to "Esqueceu dele por 2 dias? Ele desaparece.",
+        ).forEach { (icon, text) ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .drawBehind { drawLine(c.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height), 1.5.dp.toPx()) }
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(30.dp).clip(CircleShape).background(c.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(17.dp), tint = c.tertiary)
+                }
+                Text(text, fontSize = 15.sp)
+            }
+        }
+    }
+}
+
+// ───────────────────────── 8 · backup ─────────────────────────
 
 @Composable
 private fun StepBackup() {

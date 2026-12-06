@@ -208,6 +208,24 @@ object PetLogic {
         PetStatus.GONE -> "desapareceu"
     }
 
+    /** Pílula de estado no palco do app. */
+    fun pillLabel(s: PetStatus) = when (s) {
+        PetStatus.WEAK -> "fraquinho"
+        PetStatus.HUNGRY -> "com fome"
+        PetStatus.BORED -> "entediado"
+        PetStatus.DIRTY -> "sujinho"
+        PetStatus.HAPPY -> "feliz da vida"
+        PetStatus.OK -> "de boa"
+        PetStatus.GONE -> "desapareceu"
+    }
+
+    /** Fala do bichinho na apresentação (tutorial). */
+    fun hello(k: PetKind) = when (k) {
+        PetKind.FISH -> "Blub! Eu nado no seu widget."
+        PetKind.CAT -> "Oi. Eu moro no seu widget. Traz sachê?"
+        PetKind.DOG -> "Oi oi oi! Bora brincar?!"
+    }
+
     fun speech(k: PetKind, s: PetStatus) = when (s) {
         PetStatus.WEAK -> "Tô ficando transparente…"
         PetStatus.HUNGRY -> "Tô com fome…"
