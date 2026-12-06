@@ -19,6 +19,7 @@ Pinly não é um app de lembretes. A ideia é personalizar o celular com widgets
 | Clima | P, M | Temperatura, máx/mín, chuva e próximos dias (Open-Meteo). |
 | Humor | P, M | Registro diário com três rostos. |
 | Foto / álbum | P, G | Fotos que trocam no intervalo escolhido. |
+| Bichinho virtual | P, M | Peixe, gato ou cachorro que se mexe no widget. Comida, brincadeira, banho e carinho são pelo app. Se ficar 2 dias sem comer, ele desaparece. |
 
 Os widgets se adaptam ao tamanho real que você dá a eles na tela inicial.
 

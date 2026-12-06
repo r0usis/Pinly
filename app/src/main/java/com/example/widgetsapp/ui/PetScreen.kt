@@ -319,7 +319,7 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startA
         if (widgetId != null && widgetId in Widgets.installedIds(ctx)) Widgets.refresh(ctx, next)
         Scheduler.onWidgetSaved(ctx, next)
     }
-    fun act(a: (PetContent, Long) -> PetAction, r: PetReaction?, line: (PetContent) -> String) {
+    fun act(a: (PetContent, Long) -> PetAction, r: PetReaction?, line: (PetContent, Boolean) -> String) {
         val t = System.currentTimeMillis()
         val res = a(pet0, t)
         now = t
@@ -328,7 +328,7 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startA
             cfg = cfg.copy(content = res.content); persist(cfg)
             if (r != null) { reaction = r; reactKey++ }
         }
-        say(line(res.content))
+        say(line(res.content, res.accepted))
     }
     fun pinFailed() = Toast.makeText(
         ctx, "Seu launcher não permite adicionar daqui. Segure um espaço vazio da tela inicial e escolha Widgets › Pinly.",
@@ -375,13 +375,11 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startA
             else -> PetScreen(
                 pet, now, reaction, reactKey, onBack,
                 onFeed = {
-                    act(PetLogic::feed, PetReaction.FOOD) { c ->
-                        if (pet.hunger >= 7.5f) PetLogic.fullLine(c.kind) else PetLogic.fedLine(c.kind, c.name)
-                    }
+                    act(PetLogic::feed, PetReaction.FOOD) { c, ok -> if (ok) PetLogic.fedLine(c.kind, c.name) else PetLogic.fullLine(c.kind) }
                 },
-                onPlay = { act(PetLogic::play, PetReaction.PLAY) { c -> PetLogic.playLine(c.kind, c.name) } },
-                onClean = { act(PetLogic::cleanUp, PetReaction.CLEAN) { c -> PetLogic.cleanLine(c.kind, c.name) } },
-                onPet = { act(PetLogic::pet, PetReaction.PET) { c -> PetLogic.petLine(c.kind, c.name) } },
+                onPlay = { act(PetLogic::play, PetReaction.PLAY) { c, _ -> PetLogic.playLine(c.kind, c.name) } },
+                onClean = { act(PetLogic::cleanUp, PetReaction.CLEAN) { c, _ -> PetLogic.cleanLine(c.kind, c.name) } },
+                onPet = { act(PetLogic::pet, PetReaction.PET) { c, _ -> PetLogic.petLine(c.kind, c.name) } },
             )
         }
         PetSnack(snack, snackKey)
