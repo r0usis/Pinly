@@ -66,6 +66,8 @@ class MoodPReceiver : QuadroReceiver(WidgetType.MOOD, WSize.P)
 class MoodMReceiver : QuadroReceiver(WidgetType.MOOD, WSize.M)
 class PhotoPReceiver : QuadroReceiver(WidgetType.PHOTO, WSize.P)
 class PhotoGReceiver : QuadroReceiver(WidgetType.PHOTO, WSize.G)
+class PetPReceiver : QuadroReceiver(WidgetType.PET, WSize.P)
+class PetMReceiver : QuadroReceiver(WidgetType.PET, WSize.M)
 
 val ALL_RECEIVERS: Map<Pair<WidgetType, WSize>, Class<out QuadroReceiver>> = mapOf(
     (WidgetType.COUNTDOWN to WSize.P) to CountdownPReceiver::class.java,
@@ -90,4 +92,6 @@ val ALL_RECEIVERS: Map<Pair<WidgetType, WSize>, Class<out QuadroReceiver>> = map
     (WidgetType.MOOD to WSize.M) to MoodMReceiver::class.java,
     (WidgetType.PHOTO to WSize.P) to PhotoPReceiver::class.java,
     (WidgetType.PHOTO to WSize.G) to PhotoGReceiver::class.java,
+    (WidgetType.PET to WSize.P) to PetPReceiver::class.java,
+    (WidgetType.PET to WSize.M) to PetMReceiver::class.java,
 )

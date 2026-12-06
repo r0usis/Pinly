@@ -101,7 +101,13 @@ fun effectiveSize(type: com.example.widgetsapp.model.WidgetType): WSize {
 fun WidgetRoot(cfg0: WidgetConfig, env: RenderEnv) {
     val ctx = LocalContext.current
     val size = LocalSize.current
-    val cfg = cfg0.copy(size = effectiveSize(cfg0.type))
+    val pet = cfg0.content as? com.example.widgetsapp.model.PetContent
+    // o bichinho não tem editor de estilo: o fundo é sempre o da espécie (cinza quando desapareceu)
+    val cfg = cfg0.copy(
+        size = effectiveSize(cfg0.type),
+        style = if (pet == null) cfg0.style
+        else cfg0.style.copy(bgKind = com.example.widgetsapp.model.BgKind.COLOR, bgColor = petBg(PetLogic.evolve(pet, System.currentTimeMillis())), border = false),
+    )
     val pal = remember(cfg, env.bgPhoto) { paletteFor(cfg, env.bgPhoto != null) }
     val bmp = remember(cfg, size, env.bgPhoto) {
         BackgroundPainter.paint(cfg, size.width.value, size.height.value, ctx.resources.displayMetrics.density, env.bgPhoto, pal)
@@ -128,6 +134,11 @@ fun WidgetRoot(cfg0: WidgetConfig, env: RenderEnv) {
         return
     }
 
+    if (pet != null) {
+        PetUi(cfg.size, pet, mod)
+        return
+    }
+
     Box(modifier = mod.padding(pad)) {
         when (val c = cfg.content) {
             is CountdownContent -> CountdownUi(cfg, c, env, pal)
@@ -141,7 +152,7 @@ fun WidgetRoot(cfg0: WidgetConfig, env: RenderEnv) {
             is WaterContent -> WaterUi(cfg, c, env, pal)
             is MoodContent -> MoodUi(cfg, c, env, pal)
             is PhotoContent -> PhotoUi(cfg, c, pal)
-            is com.example.widgetsapp.model.PetContent -> Unit   // etapa 4: PetUi
+            is com.example.widgetsapp.model.PetContent -> Unit   // desenhado acima
         }
     }
 }

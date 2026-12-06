@@ -67,4 +67,8 @@
     <string name="quadro_photo_p_desc">Foto P (2×2)</string>
     <string name="quadro_photo_g_label">Pinly · Foto G</string>
     <string name="quadro_photo_g_desc">Foto G (4×4)</string>
+    <string name="quadro_pet_p_label">Pinly · Bichinho P</string>
+    <string name="quadro_pet_p_desc">Bichinho virtual P (2×2)</string>
+    <string name="quadro_pet_m_label">Pinly · Bichinho M</string>
+    <string name="quadro_pet_m_desc">Bichinho virtual M (4×2)</string>
 </resources>

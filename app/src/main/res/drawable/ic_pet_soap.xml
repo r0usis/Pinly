@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone preenchido do bichinho virtual (pintado com tint no widget). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:pathData="M5,12h14a2,2 0 0 1 2,2v4a2,2 0 0 1 -2,2H5a2,2 0 0 1 -2,-2v-4a2,2 0 0 1 2,-2Z M5.5,7a2.5,2.5 0 1 0 5,0a2.5,2.5 0 1 0 -5,0Z M11.9,4.6a1.6,1.6 0 1 0 3.2,0a1.6,1.6 0 1 0 -3.2,0Z M15.3,8.8a1.2,1.2 0 1 0 2.4,0a1.2,1.2 0 1 0 -2.4,0Z" android:fillColor="#FFFFFF"/></vector>
