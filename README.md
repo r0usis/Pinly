@@ -34,6 +34,14 @@ Os widgets se adaptam ao tamanho real que você dá a eles na tela inicial.
 
 Kotlin 2.1, Jetpack Compose (Material 3), Jetpack Glance 1.1, DataStore, kotlinx-serialization, WorkManager e AlarmManager. SDK mínimo 26 (Android 8), alvo 35.
 
+## Instalar (Android 8 ou superior)
+
+1. Baixe o `Pinly-v1.1.apk` na página de [Releases](https://github.com/r0usis/Pinly/releases).
+2. Abra o arquivo no celular. Se o Android pedir, permita "instalar apps desconhecidos" para o navegador ou gerenciador de arquivos que você usou.
+3. Abra o Pinly, crie um widget e use "Adicionar à tela inicial". Se o seu launcher não oferecer isso, segure um espaço vazio da tela inicial, escolha Widgets e procure por Pinly.
+
+As atualizações futuras instalam por cima, sem perder seus widgets, porque todos os APKs das releases são assinados com a mesma chave.
+
 ## Como compilar
 
 Precisa de JDK 17 ou superior e do Android SDK.
@@ -51,6 +59,12 @@ O app guarda tudo no próprio aparelho. O widget de clima envia apenas o nome da
 
 O [GUIA-DO-APP.md](GUIA-DO-APP.md) explica o desenvolvimento Android e mostra o que há dentro do projeto, arquivo por arquivo.
 
-## Próximos passos
+## Publicar uma versão
 
-- Trocar o `applicationId` (hoje `com.example.widgetsapp`) e preparar a publicação na Play Store.
+Para gerar o APK assinado de release, crie uma chave uma única vez e guarde-a fora do repositório:
+
+```bash
+keytool -genkeypair -keystore ~/.pinly/pinly-release.keystore -alias pinly -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Depois crie `~/.pinly/keystore.properties` com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`, e rode `./gradlew assembleRelease`. O APK sai em `app/build/outputs/apk/release/`.

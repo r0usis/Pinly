@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,11 +13,31 @@ android {
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "com.example.widgetsapp"
+        applicationId = "io.github.r0usis.pinly"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // Assinatura de release: lê ~/.pinly/keystore.properties (fora do repositório, nunca vai para o GitHub)
+    val ksFile = File(System.getProperty("user.home"), ".pinly/keystore.properties")
+    signingConfigs {
+        if (ksFile.exists()) {
+            val ks = Properties().apply { ksFile.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = file(ks.getProperty("storeFile"))
+                storePassword = ks.getProperty("storePassword")
+                keyAlias = ks.getProperty("keyAlias")
+                keyPassword = ks.getProperty("keyPassword")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
     }
 
     compileOptions {
