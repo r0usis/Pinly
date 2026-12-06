@@ -55,9 +55,6 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 O app guarda tudo no próprio aparelho. O widget de clima envia apenas o nome da cidade ou a localização aproximada (se você escolher "Usar minha localização") à API gratuita [Open-Meteo](https://open-meteo.com). Não há conta nem anúncios.
 
-## Para estudar
-
-O [GUIA-DO-APP.md](GUIA-DO-APP.md) explica o desenvolvimento Android e mostra o que há dentro do projeto, arquivo por arquivo.
 
 ## Publicar uma versão
 
