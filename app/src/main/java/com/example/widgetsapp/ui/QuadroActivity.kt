@@ -38,7 +38,7 @@ sealed interface Screen {
     /** Acompanhamento de água (aba 0) e humor (aba 1). */
     data class Tracker(val tab: Int = 0) : Screen
     /** [widgetId] != null → editando um widget que já está na tela inicial. [presetDate] = nota nova já com data (vem do calendário). */
-    data class Editor(val type: WidgetType, val widgetId: Int?, val presetDate: String? = null) : Screen
+    data class Editor(val type: WidgetType, val widgetId: Int?, val presetDate: String? = null, val petAdopt: Boolean = false) : Screen
 }
 
 class QuadroActivity : ComponentActivity() {
@@ -124,6 +124,7 @@ fun QuadroApp(screen: Screen, navigate: (Screen) -> Unit, onConfigured: () -> Un
                     onSettings = { navigate(Screen.Settings) },
                     onCalendar = { navigate(Screen.Calendar) },
                     onTracker = { navigate(Screen.Tracker()) },
+                    onAdoptPet = { navigate(Screen.Editor(it.type, it.id, petAdopt = true)) },
                 )
                 Screen.Calendar -> {
                     BackHandler { navigate(Screen.Gallery) }
@@ -168,7 +169,7 @@ private fun EditorHost(screen: Screen.Editor, settings: AppSettings, repo: Repos
     }
     if (cfg.content is com.example.widgetsapp.model.PetContent) {
         // o bichinho não tem editor: Adotar, a tela dele ou o aviso de que desapareceu
-        PetHost(cfg, screen.widgetId, settings, onBack = { navigate(Screen.Gallery) }, onConfigured = onConfigured)
+        PetHost(cfg, screen.widgetId, settings, startAdopting = screen.petAdopt, onBack = { navigate(Screen.Gallery) }, onConfigured = onConfigured)
         return
     }
     val onHome = screen.widgetId != null && screen.widgetId in Widgets.installedIds(ctx)

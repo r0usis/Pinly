@@ -280,13 +280,13 @@ private fun androidx.compose.foundation.layout.RowScope.ActionTile(icon: ImageVe
  * bichinho. [widgetId] null = bichinho novo vindo da galeria (adota e pede ao launcher para fixar).
  */
 @Composable
-fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, onBack: () -> Unit, onConfigured: () -> Unit) {
+fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, startAdopting: Boolean = false, onBack: () -> Unit, onConfigured: () -> Unit) {
     val ctx = LocalContext.current
     val repo = remember { Repository.get(ctx) }
     val scope = rememberCoroutineScope()
     var cfg by remember { mutableStateOf(initial) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var adopting by remember { mutableStateOf(false) }
+    var adopting by remember { mutableStateOf(startAdopting) }
     var reaction by remember { mutableStateOf<PetReaction?>(null) }
     var reactKey by remember { mutableIntStateOf(0) }
     var snack by remember { mutableStateOf<String?>(null) }
@@ -351,11 +351,11 @@ fun PetHost(initial: WidgetConfig, widgetId: Int?, settings: AppSettings, onBack
         } else if (!Pinning.request(ctx, next)) pinFailed()
     }
 
-    androidx.activity.compose.BackHandler(enabled = adopting) { adopting = false }
+    androidx.activity.compose.BackHandler(enabled = adopting && !startAdopting) { adopting = false }
     Box(Modifier.fillMaxSize()) {
         when {
             widgetId == null || !pet.adopted || adopting -> PetAdoptScreen(
-                onBack = { if (adopting) adopting = false else onBack() },
+                onBack = { if (adopting && !startAdopting) adopting = false else onBack() },
                 onAdopt = { k, n -> adopt(k, n) },
             )
             pet.goneAt != null -> PetGoneScreen(

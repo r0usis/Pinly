@@ -133,6 +133,7 @@ fun GalleryScreen(
     onSettings: () -> Unit,
     onCalendar: () -> Unit = {},
     onTracker: () -> Unit = {},
+    onAdoptPet: (WidgetConfig) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
@@ -150,11 +151,15 @@ fun GalleryScreen(
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
+    // bichinho que desapareceu conta como desativado, mesmo que o widget ainda esteja na tela inicial
+    val now = remember(all0) { System.currentTimeMillis() }
+    fun WidgetConfig.petGone() = (content as? com.example.widgetsapp.model.PetContent)
+        ?.let { com.example.widgetsapp.widget.PetLogic.evolve(it, now).goneAt != null } == true
     val installedAll = all   // chips contam todos os widgets (na tela inicial + inativos)
     // os mais usados (mais interagidos) vão para o topo
-    val activeAll = all.filter { it.id in installed && (filter == null || it.type.group == filter) }
+    val activeAll = all.filter { it.id in installed && !it.petGone() && (filter == null || it.type.group == filter) }
         .sortedWith(compareByDescending<WidgetConfig> { it.uses }.thenBy { it.id }).pairSmall()
-    val inactiveAll = all.filter { it.id !in installed && (filter == null || it.type.group == filter) }.pairSmall()
+    val inactiveAll = all.filter { (it.id !in installed || it.petGone()) && (filter == null || it.type.group == filter) }.pairSmall()
     // "ver mais": mostra só até um pouco antes do fim da tela; o resto fica atrás do botão
     val cfgScreen = androidx.compose.ui.platform.LocalConfiguration.current
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -273,6 +278,28 @@ fun GalleryScreen(
                         else -> cfg.heightDp
                     }
                     val shape = RoundedCornerShape(Tk.RADIUS_CARD.dp)
+                    if (cfg.petGone()) {
+                        // o card já vem cinza ("desapareceu"); embaixo, Adotar outro (mesmo widget) e Remover
+                        Column {
+                            WidgetPreview(cfg, Modifier.fillMaxWidth().aspectRatio(cfg.widthDp.toFloat() / gh), maxScale = 1.4f, heightDp = gh, onClick = { onOpenWidget(cfg) })
+                            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    Modifier.height(42.dp).clip(RoundedCornerShape(21.dp)).background(Tk.deep)
+                                        .clickable { onAdoptPet(cfg) }.padding(horizontal = 22.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(Icons.Outlined.Pets, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    Text("Adotar outro", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Box(
+                                    Modifier.height(42.dp).clip(RoundedCornerShape(21.dp)).border(1.dp, c.outline, RoundedCornerShape(21.dp))
+                                        .clickable { toDelete = cfg }.padding(horizontal = 18.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) { Text("Remover", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                            }
+                        }
+                        return@items
+                    }
                     Box(Modifier.fillMaxWidth().aspectRatio(cfg.widthDp.toFloat() / gh)) {
                         Box(Modifier.matchParentSize().alpha(0.55f)) {
                             WidgetPreview(cfg, Modifier.fillMaxSize(), maxScale = 1.4f, heightDp = gh, onClick = { onOpenWidget(cfg) })
@@ -351,8 +378,17 @@ fun GalleryScreen(
                     TextButton(onClick = {
                         toDelete = null
                         scope.launch {
-                            com.example.widgetsapp.work.Scheduler.onWidgetRemoved(ctx, w)
-                            repo.delete(w.id)
+                            if (w.id in installed) {
+                                // ainda está na tela inicial (bichinho que desapareceu): marca como excluído
+                                val gone = w.copy(deleted = true)
+                                repo.save(gone)
+                                com.example.widgetsapp.work.Scheduler.onWidgetDeactivated(ctx, gone)
+                                Widgets.refresh(ctx, gone)
+                                android.widget.Toast.makeText(ctx, "Excluído. Agora tire da tela inicial: segure o widget e arraste para Remover.", android.widget.Toast.LENGTH_LONG).show()
+                            } else {
+                                com.example.widgetsapp.work.Scheduler.onWidgetRemoved(ctx, w)
+                                repo.delete(w.id)
+                            }
                         }
                     }) { Text("Excluir") }
                 },

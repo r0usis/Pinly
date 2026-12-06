@@ -164,6 +164,12 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onTutorial: () -> 
             QRow("Lembrete de água", if (settings.waterReminder) "a cada ${settings.waterEveryHours}h" else "desligado", { dialog = "water" })
             QRow("Aniversários", if (settings.birthdays.isEmpty()) "nenhum" else "${settings.birthdays.size}", { dialog = "birthdays" })
             QRow("Pergunta de humor", if (settings.moodQuestion) "%02d:00".format(settings.moodHour) else "desligado", { dialog = "mood" })
+            QRow("Lembretes do bichinho", trailing = {
+                androidx.compose.material3.Switch(settings.petReminders, {
+                    if (it) ensureNotifPermission()
+                    save(settings.copy(petReminders = it))
+                })
+            })
 
             SectionLabel("Dados", Modifier.padding(top = 18.dp, bottom = 4.dp))
             QRow("Backup e restauração", onClick = { dialog = "backup" })
