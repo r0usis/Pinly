@@ -216,7 +216,7 @@ fun mlLabel(ml: Int): String = mlParts(ml).let { (n, u) -> "$n $u" }
 data class MoodContent(val log: List<MoodEntry> = emptyList()) : Content
 
 enum class PetKind(val label: String, val defaultName: String) {
-    FISH("Peixe", "Tico"), CAT("Gato", "Mingau"), DOG("Cachorro", "Paçoca")
+    FISH("Peixe", "Blubi"), CAT("Gato", "Mingau"), DOG("Cachorro", "Paçoca")
 }
 
 @Serializable
